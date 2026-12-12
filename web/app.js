@@ -36,7 +36,10 @@ function loadDB() {
   }));
 }
 let saveT; function saveDB() { clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem('m.db', JSON.stringify(DB)), 60); }
-const all = col => Object.values(DB.items[col] || {}).filter(x => !x.deleted);
+const all = col => Object.values(DB.items[col] || {}).filter(x => !x.deleted && !(col === 'tasks' && x.kind === 'list'));
+const lists = () => Object.values(DB.items.tasks || {}).filter(x => x.kind === 'list' && !x.deleted);
+const listItems = id => all('tasks').filter(t => t.listId === id);
+const activeLists = () => lists().filter(l => !l.archivedAt).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
 function put(col, obj) {
   obj.col = col; obj.id = obj.id || uid(); obj.updatedAt = Date.now(); obj.createdAt = obj.createdAt || obj.updatedAt;
   DB.items[col][obj.id] = obj; DB.pending[col + ':' + obj.id] = obj; saveDB(); queueSync(); return obj;
@@ -293,6 +296,7 @@ VIEWS.home = function () {
     <a class="icon-btn" href="#/inbox" aria-label="الإشعارات">${pushOK ? '🔔' : '🔕'}</a></div>
   <div data-live="crew"><div class="row between"><div class="crewbar">${crew().map(a => avatar(a)).join('')}</div>
     <div class="credit"><div class="ring-wrap" style="width:28px;height:28px"><div class="ring" style="--p:${cr.p};width:28px;--tint:var(--accent)"></div></div><span>باقي لـ 8: ${cr.txt}</span></div></div></div>
+  ${activeLists().filter(l => listUrgency(l).lvl >= 1).slice(0, 2).map(l => `<a href="#/track/personal" style="text-decoration:none;display:block">${listCard(l, true)}</a>`).join('')}
   ${!pushOK ? `<div class="banner info"><span>🔔</span><span class="grow">الإشعارات مش مفعّلة على هالجهاز.</span><a class="btn sm" href="#/settings">فعّلها</a></div>` : ''}
   <div class="daybar">${[0, 1, 2].map(i => `<i style="--f:${seg(i)}"></i>`).join('')}</div>
   ${timeline()}
@@ -353,6 +357,7 @@ function trackCard(tr) {
     <div class="row small faint" style="margin-top:10px;gap:14px">${next ? `<span>⏰ أقرب موعد: ${esc(fmtDate(next.due))}</span>` : ''}${late ? `<span><i class="redot"></i> ${late} فات موعدها</span>` : ''}</div></a>`;
 }
 VIEWS.track = function (id) {
+  if (id === 'personal') return personalView();
   const tr = trackOf(id), sec = sessionStorage.getItem('m.sec.' + id) || '';
   let ts = all('tasks').filter(t => t.track === tr.id && !t.doneAt);
   if (sec) ts = ts.filter(t => t.section === sec);
@@ -366,6 +371,33 @@ VIEWS.track = function (id) {
   <div class="faint small" style="margin-top:8px">✓ خلص بهالمسار: ${doneN}</div>`;
 };
 
+function listUrgency(l) {
+  if (!l.due) return { d: null, txt: 'بدون موعد', lvl: 0 };
+  const d = diffDays(today(), l.due);
+  return { d, txt: d < 0 ? 'فات الموعد بـ ' + (-d) + ' يوم' : d === 0 ? 'اليوم آخر يوم' : d === 1 ? 'بكرا آخر يوم' : 'باقي ' + d + ' أيام', lvl: d <= 0 ? 3 : d <= 1 ? 3 : d <= 2 ? 2 : d <= 7 ? 1 : 0 };
+}
+function listCard(l, compact) {
+  const items = listItems(l.id), done = items.filter(t => t.doneAt).length, p = items.length ? Math.round(done / items.length * 100) : 0, u = listUrgency(l);
+  const col = u.lvl >= 3 ? 'var(--accent)' : u.lvl === 2 ? 'var(--warn)' : 'var(--t-personal,#F59E7A)';
+  return `<div class="card list-card ${u.lvl >= 3 ? 'urgent' : ''}" style="--tint:${trackOf('personal').color};margin-bottom:12px;${u.lvl >= 2 ? 'border-color:' + col : ''}">
+    <div class="row"><div class="grow"><h2 style="font-size:18px">${esc(l.title)}</h2>
+      <div class="small" style="color:${col}">⏳ ${u.txt}${l.due ? ' · ' + esc(fmtDate(l.due)) : ''}</div></div>
+      <div class="ring-wrap"><div class="ring" style="--p:${p}"></div><b>${done}/${items.length}</b></div></div>
+    ${compact ? '' : `<div style="margin-top:10px">${items.filter(t => !t.doneAt).map(t => taskCard(t)).join('')}${items.filter(t => t.doneAt).map(t => `<div class="small faint" style="padding:6px 4px">✓ ${esc(t.title)}</div>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><input class="input grow" id="li-${l.id}" placeholder="+ زيد شغلة للقائمة"><button class="btn" data-act="list-add" data-id="${l.id}">زيد</button></div>
+    <div class="row wrap" style="margin-top:10px"><label class="row small">📅 الموعد <input type="date" class="input" style="width:150px;min-height:38px" value="${l.due || ''}" data-act="list-due" data-id="${l.id}"></label>
+      <button class="btn sm ghost" data-act="list-archive" data-id="${l.id}">${done === items.length && items.length ? '🏁 خلصت، أرشفها' : 'أرشفة'}</button></div>`}
+  </div>`;
+}
+function personalView() {
+  const tr = trackOf('personal'), act = activeLists(), arch = lists().filter(l => l.archivedAt).sort((a, b) => b.archivedAt - a.archivedAt);
+  const loose = all('tasks').filter(t => t.track === 'personal' && !t.listId && !t.doneAt);
+  return `<div class="topbar"><a class="icon-btn" href="#/tracks">→</a><div class="grow"><div class="title">${esc(tr.name)}</div><div class="faint small">${esc(tr.region)}</div></div><button class="btn sm primary" data-act="new-list">+ قائمة بموعد</button></div>
+  <p class="muted small">لأي حدث مؤقت (سفر، مناسبة، تجديد أوراق): قائمة إلها موعد نهائي، التذكير بيزيد كل ما قرب الموعد، ولما تخلص بتنأرشف.</p>
+  ${act.map(l => listCard(l)).join('') || '<div class="empty">ما في قوائم شغّالة. اعمل وحدة لأول حدث جاي.</div>'}
+  ${loose.length ? `<div class="section-h"><h2>شغلات شخصية بدون قائمة</h2></div>${loose.map(t => taskCard(t)).join('')}` : ''}
+  ${arch.length ? `<div class="section-h"><h2>🗄 الأرشيف</h2></div>${arch.map(l => `<div class="row small faint" style="padding:6px 0"><span class="grow">🏁 ${esc(l.title)} · ${listItems(l.id).filter(t => t.doneAt).length}/${listItems(l.id).length}</span><button class="btn sm ghost" data-act="list-unarchive" data-id="${l.id}">رجّعها</button></div>`).join('')}` : ''}`;
+}
 VIEWS.crew = function () {
   const on = workerOnline(), w = AG.worker;
   return `<div class="topbar"><div class="title grow">${W('crew')}</div><button class="icon-btn" data-act="refresh-ag">↻</button></div>
@@ -781,11 +813,11 @@ const ACT = {
   'new-task': d => taskSheet(null, { track: d.track || 'general', section: sessionStorage.getItem('m.sec.' + d.track) || '' }),
   'save-task': d => { const t = readTaskSheet(d.id ? DB.items.tasks[d.id] : {}); if (!t.title) return toast('اكتب اسم المهمة'); if (t.title && !t.firstStep) toast('نصيحة: أول خطوة صغيرة بتسهّل البدء'); put('tasks', t); closeSheet(); render(); },
   'del-task': d => { const t = DB.items.tasks[d.id]; t.deleted = true; put('tasks', t); closeSheet(); toast('انأرشفت'); render(); },
-  delegate: d => { const t = DB.items.tasks[d.id], a = crew().find(x => x.track === t.track) || crew()[0]; closeSheet(); sendCmd('run', a.id, `مهمة: ${t.title}\nأول خطوة: ${t.firstStep || '-'}\nملاحظات: ${t.notes || '-'}`, { meta: { taskId: t.id } }).then(c => c && (location.hash = '#/agent/' + a.id)); },
+  delegate: d => { const t = DB.items.tasks[d.id], a = crew().find(x => x.track === t.track) || crew().find(x => x.id === 'general') || crew()[0]; closeSheet(); sendCmd('run', a.id, `مهمة: ${t.title}\nأول خطوة: ${t.firstStep || '-'}\nملاحظات: ${t.notes || '-'}`, { meta: { taskId: t.id } }).then(c => c && (location.hash = '#/agent/' + a.id)); },
   sec: d => { sessionStorage.setItem('m.sec.' + d.track, d.sec); render(); },
   capture: () => { const sh = $('#sheet'), txt = $('#cap-text').value.trim(); if (!txt) return; const tr = sh.dataset.track;
     if (sh.dataset.cap === 'idea') put('ideas', { text: txt, track: tr, status: 'new' });
-    else if (sh.dataset.cap === 'cmd') { const a = crew().find(x => x.track === tr) || crew()[0]; sendCmd('run', a.id, txt); }
+    else if (sh.dataset.cap === 'cmd') { const a = crew().find(x => x.track === tr) || crew().find(x => x.id === 'general') || crew()[0]; sendCmd('run', a.id, txt); }
     else put('tasks', { title: txt, track: tr, stage: 'جاهز', diff: 1 });
     closeSheet(); toast('انحفظت ✓'); render(); },
   hint: d => { const t = $('#cmd-text'); if (t) { t.value = d.text; t.focus(); } },
@@ -836,6 +868,12 @@ const ACT = {
   unpair: () => { if (!confirm('أكيد بدك تفصل هالجهاز؟')) return; localStorage.removeItem('m.token'); TOKEN = ''; render(); },
   'approve-pair': async d => { const r = await api('pair_approve', { code: d.code }); toast(r.ok ? 'انربط ✓' : 'ما زبط'); loadPairs(); },
   'rm-device': async d => { if (!confirm('إلغاء ربط هالجهاز؟')) return; await api('device_remove', { id: d.id }); loadPairs(); },
+  'new-list': () => { sheet(`<h2>قائمة بموعد نهائي</h2><label class="field"><span>اسمها (مثلاً: قبل السفر)</span><input class="input" id="l-t" autofocus></label><label class="field"><span>الموعد النهائي</span><input class="input" type="date" id="l-d" value="${addDays(today(), 7)}"></label><button class="btn primary block" data-act="save-list">اعملها</button>`); },
+  'save-list': () => { const t = $('#l-t').value.trim(); if (!t) return; put('tasks', { kind: 'list', title: t, due: $('#l-d').value, track: 'personal' }); closeSheet(); location.hash = '#/track/personal'; render(); },
+  'list-add': d => { const i = $('#li-' + d.id), v = i && i.value.trim(); if (!v) return; put('tasks', { title: v, track: 'personal', listId: d.id, stage: 'جاهز', diff: 1, due: (DB.items.tasks[d.id] || {}).due || '' }); render(); },
+  'list-due': (d, el) => { const l = DB.items.tasks[d.id]; l.due = el.value; put('tasks', l); listItems(l.id).filter(t => !t.doneAt).forEach(t => { t.due = el.value; put('tasks', t); }); toast('تغيّر الموعد ✓'); render(); },
+  'list-archive': d => { const l = DB.items.tasks[d.id]; l.archivedAt = Date.now(); put('tasks', l); const done = listItems(l.id).filter(t => t.doneAt).length; if (done && done === listItems(l.id).length) titleCard('قائمة انقفلت', '«' + l.title + '» خلصت كلها 🏁'); else toast('انأرشفت'); render(); },
+  'list-unarchive': d => { const l = DB.items.tasks[d.id]; l.archivedAt = null; put('tasks', l); render(); },
   'sync-now': () => { doSync(); pollAgents(); toast('بزامن…'); },
   'use-token': () => { const v = $('#tok').value.trim(); if (v.length < 20) return toast('الرمز قصير'); setToken(v); }
 };
@@ -864,7 +902,7 @@ document.addEventListener('change', e => {
   else if (d.act === 'team') setS({ team: a.value.split(/[,،]/).map(x => x.trim()).filter(Boolean) });
   else if (ACT[d.act] && a.tagName === 'INPUT') ACT[d.act](d, a);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'idea-text') ACT['add-idea'](); if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'idea-text') ACT['add-idea'](); if (e.key === 'Enter' && /^li-/.test(e.target.id)) ACT['list-add']({ id: e.target.id.slice(3) }); if (e.key === 'Escape') closeSheet(); });
 // ضغط مطوّل للوقف
 let holdT;
 document.addEventListener('pointerdown', e => { const h = e.target.closest('[data-hold]'); if (!h) return; h.classList.add('holding'); holdT = setTimeout(() => { h.classList.remove('holding'); haptic.ok(); sendCmd('stop', h.dataset.agent, '', { runId: h.dataset.run }); toast('تم الإيقاف، بإمكانك تكمل أو تصحّح'); }, 620); });
@@ -890,8 +928,15 @@ function seedIdeas() {
   saveDB();
   localStorage.setItem('m.seeded', '1');
 }
+function seedPersonal() {
+  if (localStorage.getItem('m.seeded.p1')) return;
+  const add = o => { if (DB.items.tasks[o.id]) return; o = Object.assign({ col: 'tasks', createdAt: Date.now(), updatedAt: 1 }, o); DB.items.tasks[o.id] = o; DB.pending['tasks:' + o.id] = o; };
+  add({ id: 'list-travel-sa-2026-12', kind: 'list', title: 'قبل السفر للسعودية', due: '2026-12-15', track: 'personal' });
+  add({ id: 'task-portfolio-polish', title: 'إنهاء وصقل موقع البورتفوليو blsalim.github.io', firstStep: 'افتح الموقع على الجوال واكتب 3 ملاحظات', notes: 'الموقع للاستعراض بس، مش لجلب عملاء.', track: 'personal', listId: 'list-travel-sa-2026-12', stage: 'شغّال', diff: 2, due: '2026-12-15' });
+  saveDB(); localStorage.setItem('m.seeded.p1', '1');
+}
 function boot() {
-  loadDB(); applyTheme(); seedIdeas();
+  loadDB(); applyTheme(); seedIdeas(); seedPersonal();
   document.body.insertAdjacentHTML('beforeend', '<div id="sheet-bg"></div><div id="sheet" role="dialog"></div><div id="toast" aria-live="polite"></div>');
   $('#sheet-bg').onclick = closeSheet; $('#fab').onclick = fabSheet;
   window.addEventListener('hashchange', () => { closeSheet(); render(); if (route().name === 'settings') loadPairs(); fastPoll(); });

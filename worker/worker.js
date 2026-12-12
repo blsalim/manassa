@@ -75,6 +75,16 @@ function occasions() {
 const TRACK_NAME = { sweets: 'ركن الحلويات', shai: 'شاي مرعي', rawi: 'راوي', ideas: 'أفكار المحتوى', general: 'عام' };
 const LEAD = { L: 42, M: 21, S: 5 };
 function addDays(s, n) { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n, 12)); }
+function listsDue() {
+  const td = ymd(new Date()), all = Object.values(local.mirror.tasks || {}).filter(x => !x.deleted);
+  return all.filter(l => l.kind === 'list' && !l.archivedAt && l.due).map(l => {
+    const [y, m, d] = l.due.split('-').map(Number), [a, b, c] = td.split('-').map(Number);
+    const days = Math.round((new Date(y, m - 1, d) - new Date(a, b - 1, c)) / 864e5);
+    const items = all.filter(t => t.listId === l.id), left = items.filter(t => !t.doneAt);
+    return { l, days, left, total: items.length };
+  }).filter(x => x.left.length);
+}
+const listLine = x => `⏳ «${x.l.title}»: ${x.days < 0 ? 'فات الموعد' : x.days === 0 ? 'اليوم آخر يوم' : x.days === 1 ? 'بكرا آخر يوم' : 'باقي ' + x.days + ' أيام'} · ضل ${x.left.length} من ${x.total}` + (x.days <= 2 ? '\n   الجاي: ' + x.left[0].title : '');
 function dayMsgs(kind) {
   const td = ymd(new Date()), tasks = M('tasks'), open = tasks.filter(t => !t.doneAt);
   const pri = tasks.filter(t => t.today === td), priOpen = pri.filter(t => !t.doneAt);
@@ -86,17 +96,23 @@ function dayMsgs(kind) {
     const top = priOpen.length ? priOpen : open.sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1).slice(0, 3);
     let b = top.length ? (priOpen.length ? 'أولوياتك:\n' : 'اختار 3 أولويات. مقترح:\n') + top.slice(0, 3).map(line).join('\n') : 'ما في مهام. زيد أول مهمة بثانيتين.';
     if (prepToday.length) b += '\n⏰ اليوم بيبدأ تجهيز: ' + prepToday.map(o => o.n).join('، ');
+    const ls = listsDue().filter(x => x.days <= 7); if (ls.length) b += '\n' + ls.map(listLine).join('\n');
     return ['☀ بداية اليوم', b, './#/home'];
   }
   if (kind === 'evening') {
     let b = priOpen.length ? `ضل ${priOpen.length} من أولويات اليوم. المهم يخلص اليوم:\n${line(priOpen[0])}` : pri.length ? 'خلصت أولويات اليوم كلها 👏' : 'ما اخترت أولويات اليوم.';
     if (late.length) b += `\nناقص: ${late.length} مهمة فات موعدها.`;
+    const ls = listsDue().filter(x => x.days <= 2); if (ls.length) b += '\n' + ls.map(listLine).join('\n');
     b += '\nالرصيد تجدّد: في شغل ثقيل تكلّف فيه الطاقم؟';
     return ['🌙 شو ضل اليوم', b, './#/home'];
   }
   if (kind === 'night') {
     const b = `خلصت اليوم ${doneToday.length} مهمة.` + (priOpen.length ? ` ضل ${priOpen.length} للتأجيل أو بكرا.` : '') + '\nجهّز بكرا: اختار 3 أولويات وأول خطوة لكل وحدة.';
     return ['🎬 إنهاء اليوم', b, './#/home'];
+  }
+  if (kind === 'listnoon') {
+    const ls = listsDue().filter(x => x.days <= 1); if (!ls.length) return null;
+    return ['⏳ قرب الموعد', ls.map(listLine).join('\n') + '\nشغلة وحدة هلأ بتفرق.', './#/track/personal'];
   }
   if (kind === 'monthly') {
     const ym = td.slice(0, 7), inMonth = allOcc.filter(o => (o.d || '').slice(0, 7) === ym || addDays(o.d || td, -(LEAD[o.s] || 5)).slice(0, 7) === ym && o.d >= td);
@@ -107,7 +123,8 @@ function dayMsgs(kind) {
 }
 async function scheduler() {
   const now = new Date(), td = ymd(now), hm = z(now.getHours()) + ':' + z(now.getMinutes()), n = settings().notif;
-  for (const k of ['morning', 'evening', 'night', 'monthly']) {
+  n.listnoon = { on: true, time: '13:00' };
+  for (const k of ['morning', 'listnoon', 'evening', 'night', 'monthly']) {
     if (!n[k] || !n[k].on || !n[k].time) continue;
     if (k === 'monthly' && now.getDate() !== 1) continue;
     const key = td + ':' + k;
@@ -115,7 +132,7 @@ async function scheduler() {
     const [h, m] = n[k].time.split(':').map(Number), t0 = new Date(now); t0.setHours(h, m, 0, 0);
     if (local.sent[key] || now < t0 || now - t0 > 20 * 6e4) continue;
     local.sent[key] = Date.now(); saveLocal();
-    const [title, body, url] = dayMsgs(k); log('notify', k); await notify(title, body, url, k);
+    const msg = dayMsgs(k); if (!msg) continue; const [title, body, url] = msg; log('notify', k); await notify(title, body, url, k);
   }
   const old = Date.now() - 40 * 864e5; for (const k in local.sent) if (local.sent[k] < old) delete local.sent[k];
   void hm;
@@ -139,7 +156,9 @@ const RULES = `إنت موظف رقمي بـ «المنصة» تبع بلال. �
 - إذا وصلت لخطوة من هدول: وقف، واكتب بآخر ردك سطر بالشكل: [[موافقة: شو بدك تعمل بالضبط]].
 - إذا الشغل أكثر من 3 خطوات، اكتب خطتك بأداة المهام (TodoWrite) وحدّثها، عشان بلال يشوف وين وصلت.
 - ما تطلع برّا مجلدك إلا للقراءة.
-- ردك الأخير: ملخص بعربي بسيط بـ 8 أسطر بالكثير: شو عملت، شو طلع، شو الخطوة الجاية.`;
+- ردك الأخير: ملخص بعربي بسيط بـ 8 أسطر بالكثير: شو عملت، شو طلع، شو الخطوة الجاية.
+
+عن بلال: مدير قسم إنتاج وتصميم، ومعه دبلوم مهني بالتسويق. ركن الحلويات: إشراف تسويق. شاي مرعي: تصاميم، وبدّه يتوجّه معهم للتسويق أكثر. بدّه يطوّر حاله بالتسويق، فلما يناسب اقترح زاوية تسويقية أو مهارة صغيرة يتعلّمها.`;
 const IDEAS_RULE = `\nرجّع الأفكار بآخر ردك ككتلة \`\`\`json فيها مصفوفة: [{"hook":"الهوك بجملة","format":"ريل/بوست/سلسلة…","why":"ليش هلأ","firstStep":"أول خطوة"}]. بس الأفكار، بدون ملفات.`;
 const DENY = ['Bash(rm:*)', 'Bash(rmdir:*)', 'Bash(del:*)', 'Bash(rd:*)', 'Bash(git push:*)', 'Bash(gh:*)', 'Bash(curl -X POST:*)', 'Bash(Remove-Item:*)',
   'PowerShell(Remove-Item:*)', 'PowerShell(rm:*)', 'PowerShell(del:*)', 'PowerShell(git push:*)', 'PowerShell(gh:*)', 'PowerShell(Send-MailMessage:*)', 'PowerShell(Invoke-RestMethod:*)', 'PowerShell(Invoke-WebRequest:*)'];
@@ -212,12 +231,15 @@ async function startRun(agent, prompt, opts) {
   const sys = RULES + '\n\nعن دورك: ' + (agent.brief || '') + (lessons(agent) ? '\n\nدروس من ملاحظات بلال السابقة (التزم فيها):\n' + lessons(agent) : '') + (run.kind === 'ideas' ? IDEAS_RULE : '');
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
     '--allowedTools', 'Read', 'Write', 'Edit', 'MultiEdit', 'Glob', 'Grep', 'Bash', 'PowerShell', 'WebSearch', 'WebFetch', 'TodoWrite', 'Task',
-    '--append-system-prompt', sys];
+    '--append-system-prompt', sys, '--model', agent.model || cfg.model || 'opus'];
   if (!opts.approved) args.push('--disallowedTools', ...DENY);
   if (opts.resume && run.sessionId) args.push('--resume', run.sessionId);
   const exe = findClaude();
   log('spawn', agent.id, id, exe);
-  const proc = spawn(exe, args, { cwd: agent.cwd, windowsHide: true, env: Object.assign({}, process.env, { CLAUDE_CODE_ENTRYPOINT: 'manassa-worker' }) });
+  // بدون مفتاح API بالبيئة: Claude بيستعمل تسجيل دخول الاشتراك، مش فاتورة API
+  const env = Object.assign({}, process.env, { CLAUDE_CODE_ENTRYPOINT: 'manassa-worker' });
+  delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN;
+  const proc = spawn(exe, args, { cwd: agent.cwd, windowsHide: true, env });
   R.proc = proc;
   proc.stdin.write(prompt); proc.stdin.end();
   proc.stdout.setEncoding('utf8');
