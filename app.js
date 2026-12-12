@@ -190,6 +190,7 @@ function completeTask(id, el) {
   setTimeout(() => {
     if (after.n > before.n) titleCard('ترقية · ' + trackOf(t.track).name, 'صرت «' + after.name + '»');
     else if (wasDig && ageDays(t.createdAt) >= 60) titleCard('مشهد ' + doneCount(0) + ': استخراج', '«' + t.title + '» انقفلت بعد ' + ageDays(t.createdAt) + ' يوم');
+    else if (t.today === today() && todayTasks().length >= 2 && todayTasks().every(x => x.doneAt)) titleCard('خلّصت أولويات اليوم', 'شغل نظيف. بدك وحدة كمان؟ شوف «مقترح لليوم»');
     else if (doneCount(0) % 7 === 0) titleCard('مشهد ' + doneCount(0), 'إيقاع ثابت. كمّل هيك');
     render();
   }, 950);
@@ -403,9 +404,9 @@ VIEWS.home = function () {
   ${tt.length ? tt.map((t, i) => prioCard(t, i)).join('') : `<div class="empty">ما اخترت أولويات لليوم. اختار من المقترح تحت (3 بالكثير).</div>`}
   ${sugg.length && tt.length < 3 ? `<div class="section-h"><h3 class="muted">مقترح لليوم</h3></div>${sugg.map(t => `<div class="task" style="${tintStyle(t.track)}"><div class="grow" data-act="edit" data-id="${t.id}"><div class="tt">${esc(t.title)}</div><div class="fs">${esc(trackOf(t.track).name)}${t.due ? ' · ' + esc(fmtDate(t.due)) : ''}</div></div><button class="btn sm" data-act="pick" data-id="${t.id}">+ لليوم</button></div>`).join('')}` : ''}
   ${!openTasks().length ? `<div class="empty" style="margin-top:12px">ما في مهام لسا. اضغط <b>+</b> وزيد أول مهمة، أو ابدأ من <a href="#/digs">${W('digs')}</a>.</div>` : ''}
-  <div data-live="waiting">${waiting.length ? `<div class="section-h"><h2>ناطر ردّك</h2></div>${waiting.map(r => `<a class="agent" href="#/agent/${r.agent}" style="${tintStyle((crew().find(a => a.id === r.agent) || {}).track)};border-color:var(--accent)"><div class="row"><b class="grow">${esc((crew().find(a => a.id === r.agent) || {}).name || r.agent)}</b><span class="state-chip" data-s="waiting_approval"><i></i>ناطر موافقتك</span></div><div class="now">${esc(r.blockReason || r.now || r.title)}</div></a>`).join('')}` : ''}</div>
+  <div data-live="waiting">${waiting.length ? `<div class="section-h"><h2>ناطر ردّك</h2></div>${waiting.map(r => `<a class="agent" href="#/agent/${r.agent}" style="${tintStyle((crew().find(a => a.id === r.agent) || {}).track)};border-color:var(--accent)"><div class="row"><b class="grow">${esc((crew().find(a => a.id === r.agent) || {}).name || r.agent)}</b><span class="state-chip" data-s="waiting_approval"><i></i>ناطر موافقتك</span></div><div class="now">${esc(r.blockReason || r.now || r.title)}</div></a><div class="row" style="gap:8px;margin:-4px 0 10px"><button class="btn sm primary grow" data-act="approve" data-agent="${r.agent}" data-run="${r.id}">اعتمد</button><a class="btn sm grow" href="#/agent/${r.agent}">ملاحظة</a></div>`).join('')}` : ''}</div>
   </div><aside class="home-side">
-  ${timeline()}
+  ${timeline()}${aiCard()}
   <div class="grid-2">
   ${heavy ? `<div><div class="section-h"><h2>${W('heavy')}</h2><span class="faint small">5 دقايق بس</span></div>
     <div class="prio" style="${tintStyle(heavy.track)}"><div class="tt">${esc(heavy.title)}</div><div class="fs">${heavy.firstStep ? 'أول خطوة: <b>' + esc(heavy.firstStep) + '</b>' : 'اكتب أول خطوة صغيرة'} · تأجلت ${heavy.postponed || 0} مرة</div>
@@ -596,7 +597,7 @@ function seasonCard(s) {
       <div class="small ${hot ? '' : 'muted'}" style="${hot ? 'color:var(--accent)' : ''}">${hot ? '⏰ وقت التجهيز هلأ' : 'ابدأ التجهيز بعد ' + planIn + ' يوم'} · ${SIZE_NAME[s.s]}</div>
       <div class="xpbar" style="--tint:var(--accent)"><i style="--f:${prog}"></i></div>
       <details class="sfold"><summary>التفاصيل</summary>${s.idea ? '<div class="small muted" style="margin:4px 0">💡 ' + esc(s.idea) + '</div>' : ''}${s.note ? '<div class="faint small">' + esc(s.note) + '</div>' : ''}<div class="row wrap" style="margin-top:8px;gap:6px">${s.t.map(t => `<span class="chip" style="--tint:${trackOf(t).color};min-height:26px;font-size:12px"><i class="dot"></i>${esc(trackOf(t).name)}</span>`).join('')}</div></details>
-    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="season-ideas" data-n="${esc(s.n)}" data-d="${s.d}" data-t="${s.t.join(',')}">✨ أفكار</button><button class="btn sm ghost" data-act="season-task" data-n="${esc(s.n)}" data-d="${s.d}" data-s="${s.s}" data-t="${s.t[0] || 'general'}">+ مهمة</button></div></div></div>`;
+    <div class="row" style="margin-top:10px">${(() => { const L = linkedTo(s.n), k = L.tasks.length + L.ideas.length; return k ? `<button class="btn sm ghost" data-act="season-open" data-n="${esc(s.n)}">مربوط: ${L.ideas.length} فكرة · ${L.tasks.length} مهمة</button>` : ''; })()}<button class="btn sm" data-act="season-ideas" data-n="${esc(s.n)}" data-d="${s.d}" data-t="${s.t.join(',')}">✨ أفكار</button><button class="btn sm ghost" data-act="season-task" data-n="${esc(s.n)}" data-d="${s.d}" data-s="${s.s}" data-t="${s.t[0] || 'general'}">+ مهمة</button></div></div></div>`;
 }
 VIEWS.seasons = function () {
   const up = upcomingSeasons(), td = today(), isRun = s => s.d <= td && s.end && diffDays(s.d, s.end) > 14, running = up.filter(isRun), near = up.filter(s => !isRun(s) && diffDays(td, s.d) <= 90), later = up.filter(s => !isRun(s) && diffDays(today(), s.d) > 90);
@@ -718,7 +719,7 @@ VIEWS.inbox = function () {
 VIEWS.notfound = function () { return `<div class="empty" style="margin-top:40px"><div style="font-size:32px">🎞</div><b>هالصفحة مش موجودة</b><div class="muted small" style="margin:8px 0 16px">يمكن الرابط قديم.</div><a class="btn primary" href="#/home">ارجع للاستوديو</a> <a class="btn" href="#/more">كل الأقسام</a></div>`; };
 VIEWS.more = function () {
   const items = [['review', '🗓', 'المراجعة الأسبوعية'], ['digs', '⛏', W('digs')], ['stats', '📊', W('stats')], ['usage', '⚡', 'استهلاك الرصيد'], ['numbers', '📈', 'تقارير ركن الحلويات'], ['inbox', '🔔', W('inbox')], ['settings', '⚙', W('settings')], ['health', '🩺', 'صحة النظام']];
-  return `<div class="topbar"><div class="title grow">${W('more')}</div></div><div class="tgrid">${items.map(([h, i, n]) => `<a class="tcard press" href="#/${h}" style="--tint:var(--accent)"><h2>${i} ${esc(n)}</h2></a>`).join('')}
+  return `<div class="topbar"><div class="title grow">${W('more')}</div></div><button class="qs-open" data-act="search">🔍 دوّر على أي شي: مهمة، فكرة، موسم، بوست…</button><div class="tgrid">${items.map(([h, i, n]) => `<a class="tcard press" href="#/${h}" style="--tint:var(--accent)"><h2>${i} ${esc(n)}</h2></a>`).join('')}
   <div class="tcard" style="--tint:var(--line)"><h2>💰 الماليات</h2><span class="soon">جاي قريباً</span></div></div>`;
 };
 
@@ -884,6 +885,7 @@ function postSheet(p) {
     + (p.caption ? '<div class="section-h"><h3>النص</h3><button class="btn sm" data-act="post-copy" data-id="' + p.id + '">انسخ</button></div><div class="card result" style="white-space:pre-wrap">' + esc(p.caption) + '</div>' : '')
     + (p.brief ? '<div class="section-h"><h3>بريف التصميم</h3>' + (p.designDue ? '<span class="faint small">التسليم ' + esc(fmtDate(p.designDue)) + '</span>' : '') + '</div><div class="card small" style="white-space:pre-wrap">' + esc(p.brief) + '</div>' : '')
     + (p.notes ? '<div class="faint small" style="margin-top:8px;white-space:pre-wrap">' + esc(p.notes) + '</div>' : '')
+    + '<div class="row wrap" style="margin-top:12px;gap:8px"><button class="btn sm" data-act="post-task" data-id="' + p.id + '">' + (Object.values(DB.items.tasks || {}).some(t => t.postId === p.id && !t.deleted) ? 'مهمة التصميم' : '+ مهمة تصميم') + '</button><button class="btn sm" data-act="ai-post" data-id="' + p.id + '">✨ المبدع يجهّز النص والبريف</button></div>'
     + '<div class="section-h"><h3>الحالة</h3></div><div class="chips">' + PSTAT.map(x => '<button class="chip ' + ((p.status || 'اقتراح') === x ? 'on' : '') + '" data-act="post-status" data-id="' + p.id + '" data-v="' + x + '">' + x + '</button>').join('') + '</div>');
 }
 
@@ -918,7 +920,8 @@ function closeSheet() { $('#sheet').classList.remove('on'); $('#sheet-bg').class
 function taskSheet(t, preset) {
   const isNew = !t; t = t || Object.assign({ track: 'general', stage: 'جاهز', diff: 1 }, preset || {});
   const tr = trackOf(t.track), team = S().team || [];
-  sheet(`<h2>${isNew ? 'مهمة جديدة' : 'تعديل المهمة'}</h2>
+  const links = [t.fromIdea && DB.items.ideas[t.fromIdea] ? `<button class="chip" data-act="idea-open" data-id="${t.fromIdea}">💡 الفكرة</button>` : '', t.season ? `<button class="chip" data-act="season-open" data-n="${esc(t.season)}">🪐 ${esc(t.season)}</button>` : '', t.postId && DB.items.tasks[t.postId] ? `<button class="chip" data-act="post" data-id="${t.postId}">📅 البوست</button>` : ''].join('');
+  sheet(`<h2>${isNew ? 'مهمة جديدة' : 'تعديل المهمة'}</h2>${links ? `<div class="row wrap" style="gap:6px;margin:-4px 0 10px">${links}</div>` : ''}
   <label class="field"><span>شو المهمة؟</span><input class="input" id="f-title" value="${esc(t.title || '')}" autofocus></label>
   <label class="field"><span>أول خطوة (دقيقتين)</span><input class="input" id="f-first" value="${esc(t.firstStep || '')}" placeholder="مثلاً: افتح الملف واكتب العنوان"></label>
   <div class="field"><span>المسار</span><div class="chips">${TRACKS.map(x => `<button class="chip ${x.id === t.track ? 'on' : ''}" style="--tint:${x.color}" data-pick="track" data-v="${x.id}"><i class="dot"></i>${esc(x.name)}</button>`).join('')}</div></div>
@@ -931,7 +934,7 @@ function taskSheet(t, preset) {
   <label class="field"><span>ملاحظات</span><textarea class="input" id="f-notes">${esc(t.notes || '')}</textarea></label>
   <div class="row wrap"><button class="btn primary grow" data-act="save-task" data-id="${t.id || ''}">حفظ</button>
     ${!isNew ? `<button class="btn" data-act="today-toggle" data-id="${t.id}">${t.today === today() ? '− من اليوم' : '+ لليوم'}</button><button class="btn" data-act="delegate" data-id="${t.id}">🤖 لموظف</button><button class="btn ok" data-act="done" data-id="${t.id}">✓</button><button class="btn ghost bad" data-act="del-task" data-id="${t.id}">أرشفة</button>` : ''}</div>`);
-  const sh = $('#sheet'); sh.dataset.track = t.track; sh.dataset.diff = t.diff || 1;
+  const sh = $('#sheet'); sh.dataset.track = t.track; sh.dataset.diff = t.diff || 1; sh._preset = isNew ? Object.assign({}, preset || {}) : null;
 }
 function readTaskSheet(t) {
   const sh = $('#sheet');
@@ -951,7 +954,7 @@ function postponeSheet(t) {
 }
 function fabSheet() {
   const rt = route(), cur = (['track', 'content'].includes(rt.name) && TRACKS.find(x => x.id === rt.arg)) ? rt.arg : 'general';
-  sheet(`<h2>التقاط سريع</h2><div class="chips" style="margin-bottom:12px"><button class="chip on" data-pick="cap" data-v="task">مهمة</button><button class="chip" data-pick="cap" data-v="idea">فكرة</button><button class="chip" data-pick="cap" data-v="cmd">أمر لموظف</button></div>
+  sheet(`<div class="row"><h2 class="grow">التقاط سريع</h2><button class="btn sm ghost" data-act="search">🔍 دوّر</button></div><div class="chips" style="margin-bottom:12px"><button class="chip on" data-pick="cap" data-v="task">مهمة</button><button class="chip" data-pick="cap" data-v="idea">فكرة</button><button class="chip" data-pick="cap" data-v="cmd">أمر لموظف</button></div>
   <textarea class="input" id="cap-text" placeholder="اكتب بسرعة…" autofocus></textarea>
   <div class="chips" style="margin-top:10px;flex-wrap:wrap;overflow:visible" id="cap-tracks">${TRACKS.map(x => `<button class="chip ${x.id === cur ? 'on' : ''}" style="--tint:${x.color}" data-pick="track" data-v="${x.id}"><i class="dot"></i>${esc(x.name)}</button>`).join('')}</div>
   <button class="btn primary block" style="margin-top:12px" data-act="capture">احفظ</button>
@@ -1010,8 +1013,9 @@ function ideaSwipe(dir) {
 }
 function ideaStart(i) {
   i.status = 'started'; put('ideas', i);
-  put('tasks', { title: i.hook || i.text, track: i.track || 'ideas', stage: 'جاهز', diff: 2, firstStep: i.firstStep || '', notes: [i.format && 'الصيغة: ' + i.format, i.why && 'ليش: ' + i.why].filter(Boolean).join('\n'), section: i.format && /تيك/.test(i.format) ? 'تيك توك' : '' });
-  toast('صارت مهمة بمسار ' + trackOf(i.track).name + ' ✓');
+  const nt = put('tasks', { fromIdea: i.id, season: i.season || '', title: i.hook || i.text, track: i.track || 'ideas', stage: 'جاهز', diff: 2, firstStep: i.firstStep || '', notes: [i.format && 'الصيغة: ' + i.format, i.why && 'ليش: ' + i.why].filter(Boolean).join('\n'), section: i.format && /تيك/.test(i.format) ? 'تيك توك' : '' });
+  if (nt && nt.id) { whenSheet(nt); toastUndo('صارت مهمة بمسار ' + trackOf(i.track).name, () => { nt.deleted = true; put('tasks', nt); i.status = 'new'; put('ideas', i); closeSheet(); render(); }); }
+  else toast('صارت مهمة بمسار ' + trackOf(i.track).name + ' ✓');
 }
 
 // ───────── الإشعارات ─────────
@@ -1034,6 +1038,79 @@ async function testPush() {
 }
 let deferredInstall; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
 
+
+// ───────── البحث الشامل (أمر سريع): Ctrl+K أو / ─────────
+const norm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+function quickTargets() {
+  return [['home', 'الاستوديو'], ['tracks', 'المسارات'], ['crew', 'الطاقم'], ['seasons', 'المواسم'], ['ideas', 'الأفكار'], ['review', 'المراجعة الأسبوعية'], ['inbox', 'الصندوق'], ['digs', 'الحفريات'], ['stats', 'الإحصاءات'], ['numbers', 'تقارير ركن الحلويات'], ['usage', 'استهلاك الرصيد'], ['health', 'صحة النظام'], ['settings', 'الإعدادات'], ['track/personal', 'قوائم بموعد (السفر…)']]
+    .map(([h, n]) => ({ k: 'شاشة', t: n, go: '#/' + h }))
+    .concat(TRACKS.map(x => ({ k: 'مسار', t: x.name, go: '#/track/' + x.id })),
+      TRACKS.filter(x => posts(x.id).length).map(x => ({ k: 'محتوى', t: 'تقويم المحتوى · ' + x.name, go: '#/content/' + x.id })),
+      crew().map(a => ({ k: 'موظف', t: a.name, go: '#/agent/' + a.id })),
+      [{ k: 'أمر', t: 'مهمة جديدة', act: 'new-task' }, { k: 'أمر', t: 'اقترح مهمة اليوم (المساعد)', act: 'ai-today' }, { k: 'أمر', t: 'لخّص الصندوق (المساعد)', act: 'ai-inbox' },
+        { k: 'أمر', t: 'قائمة بموعد جديدة', act: 'new-list' }, { k: 'أمر', t: 'مناسبة جديدة', act: 'new-season' }]);
+}
+function searchAll(q) {
+  const n = norm(q).trim(), base = quickTargets();
+  if (!n) return base.filter(x => x.k === 'أمر' || x.k === 'شاشة');
+  const hit = (...xs) => xs.some(s => norm(s).includes(n)), out = base.filter(x => hit(x.t));
+  const T = Object.values(DB.items.tasks || {}).filter(t => !t.deleted && !t.archivedAt);
+  T.filter(t => !t.kind && hit(t.title, t.notes, t.season)).sort((a, b) => !!a.doneAt - !!b.doneAt).slice(0, 10)
+    .forEach(t => out.push({ k: t.doneAt ? 'مهمة خلصت' : 'مهمة', t: t.title, sub: trackOf(t.track).name + (t.due ? ' · ' + fmtDate(t.due) : ''), act: 'edit', id: t.id }));
+  T.filter(t => t.kind === 'list' && hit(t.title)).forEach(t => out.push({ k: 'قائمة', t: t.title, go: '#/track/personal' }));
+  Object.values(DB.items.ideas || {}).filter(i => !i.deleted && i.status !== 'dismissed' && hit(i.hook, i.text, i.season)).slice(0, 8)
+    .forEach(i => out.push({ k: 'فكرة', t: i.hook || i.text, sub: trackOf(i.track || 'ideas').name, act: 'idea-open', id: i.id }));
+  allSeasons().filter(s => hit(s.n)).slice(0, 6).forEach(s => out.push({ k: 'موسم', t: s.n, sub: fmtDate(s.d), act: 'season-open', n: s.n }));
+  T.filter(t => t.kind === 'post' && hit(t.title, t.caption, t.promo, t.phase)).slice(0, 8)
+    .forEach(t => out.push({ k: t.postType === 'إعلان' ? 'إعلان' : 'بوست', t: t.title, sub: fmtDate(t.date) + ' · ' + trackOf(t.track).name, act: 'post', id: t.id }));
+  all('inbox').filter(i => hit(i.title, i.body)).slice(0, 5).forEach(i => out.push({ k: 'إشعار', t: i.title, go: i.url || '#/inbox' }));
+  return out.slice(0, 40);
+}
+function openSearch(q) {
+  sheet('<h2>دوّر أو روح لأي مكان</h2><input class="input" id="qs-in" type="search" autocomplete="off" enterkeyhint="go" placeholder="مهمة، فكرة، موسم، بوست، موظف، شاشة…" value="' + esc(q || '') + '" autofocus><div id="qs-res" class="qs-res" role="listbox"></div>');
+  const i = $('#qs-in'), draw = () => {
+    const r = searchAll(i.value);
+    $('#qs-res').innerHTML = r.length ? r.map(x => '<button class="qs-row" role="option" data-act="' + (x.act || 'go') + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : '') + (x.go ? ' data-h="' + esc(x.go) + '"' : '') + (x.n ? ' data-n="' + esc(x.n) + '"' : '') + '><span class="qs-k">' + esc(x.k) + '</span><span class="grow ellipsis">' + esc(x.t) + (x.sub ? '<small class="faint"> · ' + esc(x.sub) + '</small>' : '') + '</span></button>').join('')
+      : '<div class="faint small" style="padding:14px 4px">ما لقيت إشي. جرّب كلمة ثانية أو جزء من الاسم.</div>';
+  };
+  i.oninput = draw; draw();
+}
+
+// ───────── الربط: موسم ← فكرة ← مهمة ← بوست ← موظف ─────────
+const linkedTo = n => ({ tasks: Object.values(DB.items.tasks || {}).filter(t => !t.deleted && !t.kind && t.season === n), ideas: Object.values(DB.items.ideas || {}).filter(i => !i.deleted && i.season === n && i.status !== 'dismissed') });
+function seasonSheet(n) {
+  const s = allSeasons().find(x => x.n === n); if (!s) return toast('ما لقيت الموسم');
+  const L = linkedTo(n);
+  sheet('<div class="seasons">' + seasonCard(s) + '</div>'
+    + (L.ideas.length ? '<div class="section-h"><h3>أفكاره</h3></div>' + L.ideas.map(i => '<button class="qs-row" data-act="idea-open" data-id="' + i.id + '"><span class="qs-k">فكرة</span><span class="grow ellipsis">' + esc(i.hook || i.text) + '</span></button>').join('') : '')
+    + (L.tasks.length ? '<div class="section-h"><h3>مهامه</h3></div>' + L.tasks.map(t => '<button class="qs-row" data-act="edit" data-id="' + t.id + '"><span class="qs-k">' + (t.doneAt ? 'خلصت' : 'مهمة') + '</span><span class="grow ellipsis">' + esc(t.title) + '</span></button>').join('') : '')
+    + (!L.ideas.length && !L.tasks.length ? '<p class="faint small" style="margin-top:10px">لسا ما في أفكار ولا مهام مربوطة. ابدأ بـ «أفكار» أو «+ مهمة» فوق.</p>' : ''));
+}
+function ideaSheet(i) {
+  if (!i) return;
+  const task = Object.values(DB.items.tasks || {}).find(t => t.fromIdea === i.id && !t.deleted);
+  sheet('<div class="faint small">' + esc(trackOf(i.track || 'ideas').name) + (i.season ? ' · موسم ' + esc(i.season) : '') + (i.source === 'ai' ? ' · من المبدع' : '') + '</div><h2>' + esc(i.hook || i.text) + '</h2>'
+    + (i.format ? '<div class="small">الصيغة: ' + esc(i.format) + '</div>' : '') + (i.why ? '<div class="small muted">ليش هلأ: ' + esc(i.why) + '</div>' : '') + (i.firstStep ? '<div class="small muted">أول خطوة: ' + esc(i.firstStep) + '</div>' : '')
+    + '<div class="row wrap" style="margin-top:14px;gap:8px">' + (task ? '<button class="btn grow" data-act="edit" data-id="' + task.id + '">افتح المهمة</button>' : '<button class="btn primary grow" data-act="idea-start" data-id="' + i.id + '">حوّلها لمهمة</button>')
+    + '<button class="btn" data-act="ai-brief" data-id="' + i.id + '">✨ بريف من المبدع</button>' + (i.season ? '<button class="btn ghost" data-act="season-open" data-n="' + esc(i.season) + '">🪐 الموسم</button>' : '') + '</div>');
+}
+// بعد «ابدأ» على فكرة: إمتى؟ وأول خطوة، وتراجع
+function whenSheet(t) {
+  const d1 = addDays(today(), 1), d7 = addDays(today(), (4 - new Date().getDay() + 7) % 7);
+  sheet('<h2>صارت مهمة. إمتى؟</h2><div class="faint small ellipsis" style="margin-bottom:10px">' + esc(t.title) + '</div>'
+    + '<div class="chips" style="flex-wrap:wrap">' + [['today', 'اليوم'], ['tomorrow', 'بكرا'], ['week', 'هالأسبوع'], ['later', 'بعدين']].map(([v, n], k) => '<button class="chip ' + (k === 3 ? 'on' : '') + '" data-pick="when" data-v="' + v + '">' + n + '</button>').join('') + '</div>'
+    + '<label class="field" style="margin-top:12px"><span>أول خطوة (اختياري)</span><input class="input" id="w-first" value="' + esc(t.firstStep || '') + '" placeholder="شغلة دقيقتين تبلّش فيها"></label>'
+    + '<button class="btn primary block" style="margin-top:12px" data-act="when-save" data-id="' + t.id + '" data-d1="' + d1 + '" data-d7="' + d7 + '">تمام</button>');
+  $('#sheet').dataset.when = 'later';
+}
+
+// ───────── المساعد: الطاقم بيوفّر وقتك (بيشتغل أول ما Claude يتسجّل دخول) ─────────
+const aiRun = (agent, prompt, meta) => sendCmd('run', agent, prompt.slice(0, 3900), { meta: Object.assign({ ai: true }, meta || {}) }).then(c => { if (c) { closeSheet(); location.hash = '#/agent/' + agent; } });
+function aiCard() {
+  return '<div class="card stack ai-card"><div class="row"><h3 class="grow">✨ المساعد</h3><span class="faint tiny">' + (workerOnline() ? 'جاهز' : 'بيشتغل لما اللابتوب يتصل') + '</span></div>'
+    + '<div class="row wrap" style="gap:8px"><button class="btn sm" data-act="ai-today">اقترح مهمة اليوم</button><button class="btn sm" data-act="ai-inbox">لخّص الصندوق</button><button class="btn sm ghost" data-act="search">🔍 دوّر</button></div></div>';
+}
+
 // ───────── الأحداث ─────────
 function toast(m) { const t = $('#toast'); clearTimeout(toast.k); t.innerHTML = `<div>${esc(m)}</div>`; }
 function toastUndo(m, undo) {
@@ -1053,7 +1130,7 @@ const ACT = {
   postpone: d => postponeSheet(DB.items.tasks[d.id]),
   'do-postpone': d => { const t = DB.items.tasks[d.id], sh = $('#sheet'); t.postponed = (t.postponed || 0) + 1; t.reasons = (t.reasons || []).concat(sh.dataset.preason); if (t.today === today()) t.today = sh.dataset.pdays === '1' ? addDays(today(), 1) : ''; if (t.due && t.due <= today()) t.due = addDays(today(), +sh.dataset.pdays); put('tasks', t); closeSheet(); toast(t.postponed >= 3 ? 'انتقلت للحفريات ⛏' : 'تأجلت. ما في مشكلة'); render(); },
   'new-task': d => taskSheet(null, { track: d.track || 'general', section: sessionStorage.getItem('m.sec.' + d.track) || '' }),
-  'save-task': d => { const t = readTaskSheet(d.id ? DB.items.tasks[d.id] : {}); if (!t.title) return toast('اكتب اسم المهمة'); if (t.title && !t.firstStep) toast('نصيحة: أول خطوة صغيرة بتسهّل البدء'); put('tasks', t); closeSheet(); render(); },
+  'save-task': d => { const t = readTaskSheet(d.id ? DB.items.tasks[d.id] : Object.assign({}, $('#sheet')._preset || {})); if (!t.title) return toast('اكتب اسم المهمة'); if (t.title && !t.firstStep) toast('نصيحة: أول خطوة صغيرة بتسهّل البدء'); put('tasks', t); closeSheet(); render(); },
   'del-task': d => { const t = DB.items.tasks[d.id]; t.deleted = true; put('tasks', t); closeSheet(); toast('انأرشفت'); render(); },
   delegate: d => { const t = DB.items.tasks[d.id], a = crew().find(x => x.track === t.track) || crew().find(x => x.id === 'general') || crew()[0]; closeSheet(); sendCmd('run', a.id, `مهمة: ${t.title}\nأول خطوة: ${t.firstStep || '-'}\nملاحظات: ${t.notes || '-'}`, { meta: { taskId: t.id } }).then(c => c && (location.hash = '#/agent/' + a.id)); },
   sec: d => { sessionStorage.setItem('m.sec.' + d.track, d.sec); render(); },
@@ -1073,8 +1150,8 @@ const ACT = {
   'refresh-ag': () => { pollAgents(); toast('بحدّث…'); },
   'toggle-blocked': () => { sessionStorage.setItem('m.blocked', sessionStorage.getItem('m.blocked') === '1' ? '0' : '1'); render(); },
   'ideas-for': d => { const tr = trackOf(d.track); sendCmd('ideas', 'creative', `ولّد 6 أفكار محتوى لـ «${tr.name}» (${tr.region}). خليها مناسبة للموسم الحالي والجاي.`, { meta: { track: tr.id } }).then(c => c && (location.hash = '#/agent/creative')); },
-  'season-ideas': d => { const t = d.t.split(',')[0] || 'ideas'; sendCmd('ideas', 'creative', `جهّز 6 أفكار لموسم «${d.n}» (${d.d}) للمسارات: ${d.t.split(',').map(x => trackOf(x).name).join('، ')}.`, { meta: { track: t } }).then(c => c && (location.hash = '#/agent/creative')); },
-  'season-task': d => { const lead = LEAD[d.s][0]; taskSheet(null, { title: 'تجهيز ' + d.n, track: d.t, due: addDays(d.d, -LEAD[d.s][1]) < today() ? d.d : addDays(d.d, -LEAD[d.s][1]), firstStep: 'اكتب 3 أفكار للموسم', diff: 2, stage: 'فكرة' }); void lead; },
+  'season-ideas': d => { const t = d.t.split(',')[0] || 'ideas'; sendCmd('ideas', 'creative', `جهّز 6 أفكار لموسم «${d.n}» (${d.d}) للمسارات: ${d.t.split(',').map(x => trackOf(x).name).join('، ')}.`, { meta: { track: t, season: d.n } }).then(c => c && (location.hash = '#/agent/creative')); },
+  'season-task': d => { const lead = LEAD[d.s][0]; taskSheet(null, { season: d.n, title: 'تجهيز ' + d.n, track: d.t, due: addDays(d.d, -LEAD[d.s][1]) < today() ? d.d : addDays(d.d, -LEAD[d.s][1]), firstStep: 'اكتب 3 أفكار للموسم', diff: 2, stage: 'فكرة' }); void lead; },
   'new-season': () => { sheet(`<h2>مناسبة جديدة</h2><label class="field"><span>الاسم</span><input class="input" id="s-n" autofocus></label><label class="field"><span>التاريخ</span><input class="input" type="date" id="s-d"></label>
     <div class="field"><span>الحجم</span><select class="input" id="s-s"><option value="S">صغير</option><option value="M">متوسط</option><option value="L">كبير</option></select></div>
     <div class="field"><span>المسار</span><select class="input" id="s-t">${TRACKS.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div><button class="btn primary block" data-act="save-season">حفظ</button>`); },
@@ -1084,6 +1161,26 @@ const ACT = {
   itab: d => { sessionStorage.setItem('m.itab', d.tab); render(); },
   'idea-swipe': d => ideaSwipe(d.dir),
   'idea-start': d => { ideaStart(DB.items.ideas[d.id]); render(); },
+  search: d => openSearch(d.q || ''),
+  go: d => { closeSheet(); if (location.hash !== d.h) location.hash = d.h; },
+  'idea-open': d => ideaSheet(DB.items.ideas[d.id]),
+  'season-open': d => seasonSheet(d.n),
+  'when-save': d => { const t = DB.items.tasks[d.id]; if (!t) return closeSheet(); const w = $('#sheet').dataset.when; t.firstStep = $('#w-first').value.trim() || t.firstStep;
+    if (w === 'today') { t.today = today(); t.due = t.due || today(); } else if (w === 'tomorrow') t.due = d.d1; else if (w === 'week') t.due = d.d7;
+    put('tasks', t); closeSheet(); render(); toast(w === 'today' ? 'انضافت لليوم ✓' : w === 'later' ? 'محفوظة بالمسار ✓' : 'موعدها ' + fmtDate(t.due) + ' ✓'); },
+  'post-task': d => { const p = DB.items.tasks[d.id]; if (!p) return; const ex = Object.values(DB.items.tasks).find(t => t.postId === p.id && !t.deleted);
+    if (ex) return taskSheet(ex);
+    taskSheet(null, { title: 'تصميم: ' + p.title, track: p.track, due: p.designDue || p.date, notes: [p.brief, p.format && 'الصيغة: ' + p.format, p.channel && 'القناة: ' + p.channel].filter(Boolean).join('\n'), postId: p.id, firstStep: 'افتح البريف وجهّز الملف بالمقاس', diff: 2, stage: 'جاهز' }); },
+  'ai-today': () => { const T = all('tasks').filter(t => !t.doneAt).sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).slice(0, 25).map(t => '- ' + t.title + ' [' + trackOf(t.track).name + (t.due ? ' · ' + t.due : '') + (t.postponed ? ' · تأجلت ' + t.postponed : '') + ']').join('\n');
+    const SS = upcomingSeasons().slice(0, 4).map(s => '- ' + s.n + ' (' + s.d + ')').join('\n');
+    aiRun('general', 'اقترح مهمة اليوم\n\nاليوم ' + today() + '. مهامي المفتوحة:\n' + (T || '(ولا وحدة)') + '\n\nالمواسم الجاية:\n' + SS + '\n\nاختار مهمة وحدة أبدأ فيها اليوم، وليش بسطر، وأول خطوة بدقيقتين. إذا في مهمة لازم تتقسّم أو تتأجل قول. رد قصير. لا تعدّل ولا تنشئ ملفات.'); },
+  'ai-inbox': () => { const I = all('inbox').sort((a, b) => b.at - a.at).slice(0, 30).map(i => '- ' + i.title + ': ' + String(i.body || '').replace(/\n/g, ' ').slice(0, 140)).join('\n');
+    const nI = all('ideas').filter(i => i.status === 'new').length, wA = AG.runs.filter(r => r.state === 'waiting_approval').map(r => '- ' + r.title).join('\n');
+    aiRun('general', 'لخّص الصندوق\n\nآخر الإشعارات:\n' + (I || '(فاضي)') + '\n\nأفكار ناطرة فرز: ' + nI + '\nناطر موافقتي:\n' + (wA || '(ولا شي)') + '\n\nلخّصلي بـ 5 نقاط بالكثير: شو المهم، وشو لازم أعمل هلأ، وشو بقدر أتجاهله. لا تعدّل ولا تنشئ ملفات.'); },
+  'ai-brief': d => { const i = DB.items.ideas[d.id]; if (!i) return;
+    aiRun('creative', 'بريف لفكرة: ' + (i.hook || i.text).slice(0, 60) + '\n\nالفكرة: ' + (i.hook || i.text) + '\nالمسار: ' + trackOf(i.track || 'ideas').name + (i.format ? '\nالصيغة: ' + i.format : '') + (i.why ? '\nليش: ' + i.why : '') + (i.season ? '\nالموسم: ' + i.season : '') + '\n\nحوّلها لبريف تنفيذ جاهز: الهدف، الجمهور، الصيغة والمقاس، اللقطات/المشاهد بالترتيب، النص على الشاشة، كابشن مقترح، وقائمة تجهيز قصيرة. احفظه كملف md بمجلدك. لا تنشر إشي.', { ideaId: i.id }); },
+  'ai-post': d => { const p = DB.items.tasks[d.id]; if (!p) return;
+    aiRun('creative', 'جهّز بوست: ' + p.title.slice(0, 60) + '\n\nالمسار: ' + trackOf(p.track).name + '\nالتاريخ: ' + p.date + (p.time ? ' ' + p.time : '') + '\nالصيغة: ' + (p.format || '-') + ' · القناة: ' + (p.channel || '-') + (p.goal ? '\nالهدف: ' + p.goal : '') + (p.moment ? '\nاللحظة: ' + p.moment : '') + '\nالنص الحالي: ' + (p.caption || '-') + '\nالبريف الحالي: ' + (p.brief || '-') + (postFlags(p).length ? '\nتنبيهات: ' + postFlags(p).map(f => PFLAG[f] || f).join('، ') : '') + '\n\nاكتب نسختين أحسن للنص بنفس اللهجة، وكمّل بريف التصميم (المقاس، العناصر، النص على التصميم)، وعلّم كل خانة [ ] لسا ناقصة. احترم التنبيهات. احفظ الناتج كملف md. لا تنشر ولا ترسل إشي.', { postId: p.id }); },
   bury: () => { sheet(`<h2>ادفن شغلة قديمة</h2><label class="field"><span>شو هي؟</span><input class="input" id="b-t" autofocus></label><label class="field"><span>أول خطوة صغيرة</span><input class="input" id="b-f"></label>
     <div class="field"><span>من قديش مأجّلة؟</span><select class="input" id="b-a"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365">سنة</option><option value="730">سنتين</option></select></div>
     <div class="field"><span>المسار</span><select class="input" id="b-tr">${TRACKS.map(t => `<option value="${t.id}" ${t.id === 'general' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div><button class="btn primary block" data-act="save-bury">ادفنها بالموقع</button>`); },
@@ -1144,7 +1241,9 @@ document.addEventListener('change', e => {
   else if (d.act === 'team') setS({ team: a.value.split(/[,،]/).map(x => x.trim()).filter(Boolean) });
   else if (ACT[d.act] && a.tagName === 'INPUT') ACT[d.act](d, a);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'idea-text') ACT['add-idea'](); if (e.key === 'Enter' && /^li-/.test(e.target.id)) ACT['list-add']({ id: e.target.id.slice(3) }); if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => {
+  if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) { e.preventDefault(); openSearch(); return; }
+  if (e.key === 'Enter' && e.target.id === 'qs-in') { const f = $('#qs-res [data-act]'); if (f) f.click(); return; } if (e.key === 'Enter' && e.target.id === 'idea-text') ACT['add-idea'](); if (e.key === 'Enter' && /^li-/.test(e.target.id)) ACT['list-add']({ id: e.target.id.slice(3) }); if (e.key === 'Escape') closeSheet(); });
 // ضغط مطوّل للوقف
 let holdT;
 document.addEventListener('pointerdown', e => { const h = e.target.closest('[data-hold]'); if (!h) return; h.classList.add('holding'); holdT = setTimeout(() => { h.classList.remove('holding'); haptic.ok(); sendCmd('stop', h.dataset.agent, '', { runId: h.dataset.run }); toast('تم الإيقاف، بإمكانك تكمل أو تصحّح'); }, 620); });
@@ -1233,6 +1332,7 @@ function boot() {
   if (PREVIEW) { document.body.classList.add('is-preview'); document.body.insertAdjacentHTML('afterbegin', '<div class="preview-bar" role="status">معاينة للقراءة فقط: بيانات تجريبية، وما في شي بينحفظ ولا بيتزامن</div>'); }
   document.body.insertAdjacentHTML('beforeend', '<div id="sheet-bg"></div><div id="sheet" role="dialog"></div><div id="toast" aria-live="polite"></div>');
   $('#sheet-bg').onclick = closeSheet; $('#fab').onclick = fabSheet;
+  let lastY = 0; window.addEventListener('scroll', () => { const y = window.scrollY; if (Math.abs(y - lastY) < 6) return; document.body.classList.toggle('scroll-down', y > lastY && y > 120); lastY = y; }, { passive: true });
   window.addEventListener('hashchange', () => { closeSheet(); render(); if (route().name === 'settings') loadPairs(); fastPoll(); });
   render(); if (route().name === 'settings') loadPairs();
   if (LS.getItem('m.timer')) showFocus();
