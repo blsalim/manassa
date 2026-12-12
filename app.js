@@ -38,7 +38,7 @@ function loadDB() {
   }));
 }
 let saveT; function saveDB() { clearTimeout(saveT); saveT = setTimeout(() => LS.setItem('m.db', JSON.stringify(DB)), 60); }
-const all = col => Object.values(DB.items[col] || {}).filter(x => !x.deleted && !(col === 'tasks' && x.kind === 'list'));
+const all = col => Object.values(DB.items[col] || {}).filter(x => !x.deleted && !(col === 'tasks' && (x.kind === 'list' || x.kind === 'post')));
 const lists = () => Object.values(DB.items.tasks || {}).filter(x => x.kind === 'list' && !x.deleted);
 const listItems = id => all('tasks').filter(t => t.listId === id);
 const activeLists = () => lists().filter(l => !l.archivedAt).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
@@ -225,6 +225,65 @@ function applyTheme() {
 }
 
 // ───────── التوجيه والعرض ─────────
+
+// ───────── أيقونات SVG موحّدة (خط 1.75) بدل الإيموجي ─────────
+const IC = {
+  warn: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  stop: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  pick: '<path d="M14.5 6.5 4 17l3 3 10.5-10.5"/><path d="M9 4c4-1.5 8.5-.5 11 2-2.5-1-6-1-8.5.5M20 15c1.5-4 .5-8.5-2-11 1 2.5 1 6-.5 8.5"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  belloff: '<path d="M8.7 3A6 6 0 0 1 18 8c0 2.7.4 4.6 1 6M17 17H3s3-2 3-9c0-.8.1-1.5.4-2.2"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M2 2l20 20"/>',
+  film: '<rect x="3.5" y="9.5" width="17" height="10.5" rx="1.5"/><path d="M3.5 9.5 19 5.3l-.9-3.1L3 6.4z"/><path d="m7.6 5.3 2 3M12.6 3.9l2 3"/>',
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15v4M17 17h4M5 3v3M3.5 4.5h3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  clock: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/>',
+  timer: '<circle cx="12" cy="14" r="7.5"/><path d="M12 10v4M10 2h4"/>',
+  hourglass: '<path d="M6 2h12M6 22h12M7 2v4a5 5 0 0 0 10 0V2M7 22v-4a5 5 0 0 1 10 0v4"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.2.4 1.3 1.4 2.7 2.5 2.7z"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  flag: '<path d="M4 22V4M4 4h13l-2 4 2 4H4"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  bars: '<path d="M3 21h18M7 17V9M12 17V5M17 17v-5"/>',
+  cal: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+  box: '<rect x="4.5" y="4.5" width="15" height="15" rx="2"/>',
+  relic: '<path d="M9 3h6M10 3v3.5c-3 1.3-5 4.2-5 7.5 0 3.9 3.1 7 7 7s7-3.1 7-7c0-3.3-2-6.2-5-7.5V3"/><path d="M6 13h12"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  phone: '<rect x="6.5" y="2" width="11" height="20" rx="2"/><path d="M11 18h2"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9.5 16.5h5"/><circle cx="12" cy="3.5" r="1"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.7 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9z"/>',
+  archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
+  laptop: '<rect x="4" y="4.5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/>',
+  radar: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  file: '<path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z"/><path d="M14 2.5V8h5.5M8.5 13h7M8.5 17h5"/>',
+  landmark: '<path d="M3 21h18M4 10h16M12 3 3.5 8h17zM6 10v8M10 10v8M14 10v8M18 10v8"/>',
+  zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  cup: '<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3c0 1.5 1 1.5 1 3M12 3c0 1.5 1 1.5 1 3"/>',
+  clip: '<path d="m20.5 11.5-8.3 8.3a5 5 0 0 1-7-7l8.3-8.3a3.3 3.3 0 0 1 4.7 4.7l-8.3 8.3a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
+  wallet: '<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/><path d="M21 9h-5a3 3 0 0 0 0 6h5z"/>',
+  palette: '<path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 3.5-3.5 3.5H16a2 2 0 0 0-1.5 3.3c.6.7.2 2.2-2.5 2.2z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  planet: '<circle cx="12" cy="12" r="5"/><path d="M7.4 9.9C3.6 11.8 1.6 13.9 2.3 15.2c1 1.8 6.4.6 12-2.6s9.4-7 8.4-8.8c-.6-1.1-3.1-1.1-6.4-.1"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  calm: '<path d="M7 20h10M12 20v-6M8 14h8a4 4 0 0 0 0-8 5 5 0 0 0-9.5-1A4 4 0 0 0 8 14z"/>'
+};
+const EMO = { '⚠': 'warn', '⛔': 'stop', '⛏': 'pick', '🔔': 'bell', '🔕': 'belloff', '🎞': 'film', '🎬': 'film', '✨': 'spark', '✔': 'check', '✅': 'check', '⏰': 'clock', '⏱': 'timer', '⏳': 'hourglass', '🔥': 'flame', '💡': 'bulb', '🏁': 'flag', '⚙': 'gear', '📈': 'trend', '📊': 'bars', '📅': 'cal', '🗓': 'cal', '⬜': 'box', '🏺': 'relic', '👥': 'users', '👤': 'user', '📱': 'phone', '📲': 'phone', '🤖': 'bot', '🔍': 'search', '▶': 'play', '⏸': 'pause', '💬': 'chat', '🌐': 'globe', '🗄': 'archive', '💻': 'laptop', '🛰': 'radar', '➕': 'plus', '📄': 'file', '🏛': 'landmark', '🏃': 'zap', '⚡': 'zap', '🍵': 'cup', '📎': 'clip', '💰': 'wallet', '🎨': 'palette', '🪐': 'planet', '🤔': 'help', '🧭': 'compass', '🗂': 'archive' };
+const EMO_SRC = '(' + Object.keys(EMO).join('|') + ')\\uFE0F?';
+const EMO_T = new RegExp(EMO_SRC, 'u');
+const svgOf = k => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>';
+function iconify(root) {
+  if (!root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => /^(OPTION|TEXTAREA|SCRIPT|STYLE|TITLE)$/.test(n.parentNode.nodeName) || !EMO_T.test(n.nodeValue) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n => { const t = document.createElement('template'); t.innerHTML = esc(n.nodeValue).replace(new RegExp(EMO_SRC, 'gu'), (m, e) => svgOf(EMO[e])); n.replaceWith(t.content); });
+}
 const TI = {
   home: '<rect x="3.5" y="9.5" width="17" height="10.5" rx="1.5"/><path d="M3.5 9.5 19 5.3l-.9-3.1L3 6.4z"/><path d="m7.6 5.3 2 3M12.6 3.9l2 3"/>',
   tracks: '<path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -250,17 +309,17 @@ function render() {
   const r = route(), fn = VIEWS[r.name] || VIEWS.notfound;
   const key = r.name + '/' + r.arg;
   const main = $('#main');
-  main.innerHTML = fn(r.arg);
+  main.innerHTML = fn(r.arg); main.dataset.view = r.name;
   if (key !== lastRoute) { main.classList.remove('view-enter'); void main.offsetWidth; main.classList.add('view-enter'); window.scrollTo(0, 0); lastRoute = key; }
   document.body.style.setProperty('--tint', r.name === 'track' ? trackOf(r.arg).color : r.name === 'agent' ? trackOf((crew().find(a => a.id === r.arg) || {}).track).color : 'transparent');
-  renderTabs(); afterRender(r);
+  renderTabs(); afterRender(r); iconify(main);
 }
 function softRender() {
   const ae = document.activeElement, main = $('#main');
   if (ae && main.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
     const tmp = document.createElement('div'); tmp.innerHTML = (VIEWS[route().name] || VIEWS.home)(route().arg);
     $$('[data-live]', main).forEach(el => { const n = tmp.querySelector('[data-live="' + el.dataset.live + '"]'); if (n && n.innerHTML !== el.innerHTML) el.innerHTML = n.innerHTML; });
-    renderTabs(); return;
+    renderTabs(); iconify(main); return;
   }
   const keep = {}; $$('#main input[id],#main textarea[id]').forEach(i => { if (i.type !== 'checkbox' && i.value) keep[i.id] = i.value; });
   const y = window.scrollY, logEl = $('.log'), atEnd = logEl ? logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 40 : true, logTop = logEl && logEl.scrollTop;
@@ -316,7 +375,7 @@ VIEWS.home = function () {
   const waiting = AG.runs.filter(r => r.state === 'waiting_approval');
   const sugg = open.length < 3 ? suggestions() : [];
   const heavy = heavyTask(), digs = openTasks().filter(isDig);
-  const season = upcomingSeasons().find(x => x.d >= td) || upcomingSeasons()[0];
+  const season = upcomingSeasons().find(x => x.d >= td && !isRunning(x)) || upcomingSeasons()[0];
   const pushOK = LS.getItem('m.push') === '1' && 'Notification' in window && Notification.permission === 'granted';
   return `
   <div class="slate"><div class="clapmini"><b>${doy}</b></div>
@@ -328,11 +387,13 @@ VIEWS.home = function () {
   ${!pushOK && !PREVIEW ? `<div class="banner info"><span>🔔</span><span class="grow">الإشعارات مش مفعّلة على هالجهاز.</span><a class="btn sm" href="#/settings">فعّلها</a></div>` : ''}
   ${weekStrip()}
   <div class="daybar">${[0, 1, 2].map(i => `<i style="--f:${seg(i)}"></i>`).join('')}</div>
+  <div class="home-cols"><div class="home-main">
   <div class="section-h"><h2>${W('today')}</h2><span class="faint small">${st ? '🔥 ' + st + ' يوم' : ''}</span></div>
   ${tt.length ? tt.map((t, i) => prioCard(t, i)).join('') : `<div class="empty">ما اخترت أولويات لليوم. اختار من المقترح تحت (3 بالكثير).</div>`}
   ${sugg.length && tt.length < 3 ? `<div class="section-h"><h3 class="muted">مقترح لليوم</h3></div>${sugg.map(t => `<div class="task" style="${tintStyle(t.track)}"><div class="grow" data-act="edit" data-id="${t.id}"><div class="tt">${esc(t.title)}</div><div class="fs">${esc(trackOf(t.track).name)}${t.due ? ' · ' + esc(fmtDate(t.due)) : ''}</div></div><button class="btn sm" data-act="pick" data-id="${t.id}">+ لليوم</button></div>`).join('')}` : ''}
   ${!openTasks().length ? `<div class="empty" style="margin-top:12px">ما في مهام لسا. اضغط <b>+</b> وزيد أول مهمة، أو ابدأ من <a href="#/digs">${W('digs')}</a>.</div>` : ''}
   <div data-live="waiting">${waiting.length ? `<div class="section-h"><h2>ناطر ردّك</h2></div>${waiting.map(r => `<a class="agent" href="#/agent/${r.agent}" style="${tintStyle((crew().find(a => a.id === r.agent) || {}).track)};border-color:var(--accent)"><div class="row"><b class="grow">${esc((crew().find(a => a.id === r.agent) || {}).name || r.agent)}</b><span class="state-chip" data-s="waiting_approval"><i></i>ناطر موافقتك</span></div><div class="now">${esc(r.blockReason || r.now || r.title)}</div></a>`).join('')}` : ''}</div>
+  </div><aside class="home-side">
   ${timeline()}
   <div class="grid-2">
   ${heavy ? `<div><div class="section-h"><h2>${W('heavy')}</h2><span class="faint small">5 دقايق بس</span></div>
@@ -340,7 +401,7 @@ VIEWS.home = function () {
     <div class="acts"><button class="btn primary" data-act="five" data-id="${heavy.id}">ابدأ 5 دقايق</button><button class="btn" data-act="edit" data-id="${heavy.id}">قسّمها</button></div></div></div>` : ''}
   <div>${season ? `<div class="section-h"><h2>أقرب موسم</h2><a href="#/seasons">الكل</a></div>${seasonCard(season)}` : ''}
   ${digs.length ? `<div class="section-h"><h2>${W('digs')}</h2><a href="#/digs">افتح الموقع</a></div><a class="relic" href="#/digs" style="display:block;text-decoration:none"><span class="age">${digs.length} قطعة مدفونة · أقدمها ${Math.max(...digs.map(t => ageDays(t.createdAt)))} يوم</span><div class="small muted">كل قطعة بتنطلع إلها نقاط مضاعفة</div></a>` : ''}</div>
-  </div>`;
+  </div></aside></div>`;
 };
 function prioCard(t, i) {
   const done = !!t.doneAt;
@@ -397,7 +458,8 @@ VIEWS.track = function (id) {
   <div class="row wrap" style="margin-bottom:12px">${extra}<button class="btn sm" data-act="new-task" data-track="${tr.id}">+ مهمة</button></div>
   <div class="chips" style="margin-bottom:12px"><button class="chip ${!sec ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="">الكل</button>${tr.sections.map(s => `<button class="chip ${sec === s ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   <div class="board">${STAGES.map(s => { const c = ts.filter(t => (t.stage || 'جاهز') === s); return `<div class="col"><h3><span>${s}</span><span class="mono">${c.length}</span></h3>${c.map(t => taskCard(t)).join('') || `<div class="faint tiny" style="padding:6px">فاضي</div>`}</div>`; }).join('')}</div>
-  <div class="faint small" style="margin-top:8px">✓ خلص بهالمسار: ${doneN}</div>`;
+  <div class="faint small" style="margin-top:8px">✓ خلص بهالمسار: ${doneN}</div>
+  ${contentStrip(tr.id)}`;
 };
 
 function listUrgency(l) {
@@ -510,14 +572,15 @@ function allSeasons() {
   const pay = []; const d = new Date(); for (let i = 0; i < 12; i++) { const m = new Date(d.getFullYear(), d.getMonth() + i, 27, 12); pay.push({ d: ymd(m), n: 'رواتب السعودية (حوالي 27)', s: 'S', t: ['sweets', 'shai'], pay: 1 }); }
   return (window.OCCASIONS || SEASONS).concat(extra, pay).sort((a, b) => a.d < b.d ? -1 : 1);
 }
+const isRunning = s => s.d <= today() && s.end && diffDays(s.d, s.end) > 14;
 function upcomingSeasons() { const td = today(); return allSeasons().filter(s => (s.end || s.d) >= td && !s.pay); }
-const ST_BADGE = { calculated: ' <span class="chip" style="min-height:22px;font-size:11px" title="هجري حسب أم القرى، ممكن يتغيّر يوم">هجري ±1</span>', estimated: ' <span class="chip" style="min-height:22px;font-size:11px;color:var(--warn)" title="ينتظر تأكيد رسمي">تقريبي ⚠</span>' };
+const ST_BADGE = { calculated: ' <span class="chip" style="min-height:22px;font-size:12px" title="هجري حسب أم القرى، ممكن يتغيّر يوم">هجري ±1</span>', estimated: ' <span class="chip" style="min-height:22px;font-size:12px;color:var(--warn)" title="ينتظر تأكيد رسمي">تقريبي ⚠</span>' };
 function seasonCard(s) {
   const left = Math.max(0, diffDays(today(), s.d)), L = LEAD[s.s], planIn = left - L[0];
   const hot = planIn <= 0, sz = s.s === 'L' ? Math.max(26, 56 - left / 3) : s.s === 'M' ? Math.max(20, 40 - left / 3) : 18;
   const prog = Math.max(0, Math.min(1, (L[0] - left) / L[0] || 0));
   return `<div class="season ${hot ? 'hot' : ''}"><span class="planet" style="--sz:${Math.round(sz)}px"></span>
-    <div class="grow"><b>${esc(s.n)}</b>${s.approx ? ' <span class="faint tiny">(تقديري)</span>' : ''}${ST_BADGE[s.st] || ''}${s.sens === 'high' ? ' <span class="chip" style="min-height:22px;font-size:11px" title="حسّاسة: قرار الجهة">حسّاسة</span>' : ''}
+    <div class="grow"><b>${esc(s.n)}</b>${s.approx ? ' <span class="faint tiny">(تقديري)</span>' : ''}${ST_BADGE[s.st] || ''}${s.sens === 'high' ? ' <span class="chip" style="min-height:22px;font-size:12px" title="حسّاسة: قرار الجهة">حسّاسة</span>' : ''}
       <div class="when">${esc(fmtDate(s.d))}${s.end ? ' ← ' + esc(fmtDate(s.end)) : ''} · ${left ? 'بعد ' + left + ' يوم' : 'اليوم/شغّال'}</div>
       <div class="small ${hot ? '' : 'muted'}" style="${hot ? 'color:var(--accent)' : ''}">${hot ? '⏰ وقت التجهيز هلأ' : 'ابدأ التجهيز بعد ' + planIn + ' يوم'} · ${SIZE_NAME[s.s]}</div>
       <div class="xpbar" style="--tint:var(--accent)"><i style="--f:${prog}"></i></div>
@@ -567,7 +630,7 @@ VIEWS.digs = function () {
   <p class="muted small">الشغلات المأجّلة من زمان. كل ما كانت أقدم، بتنطلع بنقاط أكثر. امسح الغبار بإصبعك لتنكشف أول خطوة.</p>
   ${week ? `<div class="banner info">🏺 حفرية الأسبوع: <b>${esc(week.title)}</b></div>` : ''}
   ${digs.length ? `<div class="digsite">${L.map(([a, b, n, m]) => { const g = digs.filter(t => { const x = ageDays(t.createdAt); return x >= a && x < b; }); if (!g.length) return ''; return `<div class="stratum"><h3><span>${n}</span><span>${m}</span></h3>${g.map((t, i) => relic(t, a >= 180 ? 3 : a >= 90 ? 2 : 1)).join('')}</div>`; }).join('')}</div>`
-    : `<div class="empty">الموقع نظيف. شو أقدم 3 شغلات مأجّلة عندك؟ اضغط «ادفن قديمة» وزيدها بعمرها الحقيقي، وأول ما تطلّعها بتحس بالفرق.</div>`}
+    : `<div class="empty">الموقع نظيف. شو أقدم 3 شغلات مأجّلة عندك؟ اضغط «ادفن قديمة» وزيدها بعمرها الحقيقي، وأول ما تطلّعها بتحس بالفرق.<div style="margin-top:14px"><button class="btn primary" data-act="bury">+ ادفن أول وحدة</button></div></div>`}
   ${museum.length ? `<div class="section-h"><h2>🏛 المتحف</h2></div><div class="museum">${museum.map(t => `<div class="relic"><span class="stamp">مستخرَجة</span><b>${esc(t.title)}</b><div class="age">دُفنت ${ageDays(t.createdAt) - ageDays(t.doneAt)} يوم · استُخرجت ${esc(fmtDate(ymd(new Date(t.doneAt))))} · +${taskXP(t)}</div></div>`).join('')}</div>` : ''}`;
 };
 function relic(t, layer) {
@@ -651,7 +714,7 @@ VIEWS.more = function () {
 VIEWS.settings = function () {
   const s = S(), n = s.notif, perm = 'Notification' in window ? Notification.permission : 'unsupported';
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const row = (k, l) => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line-soft)"><label class="row grow"><input type="checkbox" data-act="notif-on" data-k="${k}" ${n[k].on ? 'checked' : ''}> ${l}</label>${n[k].time ? `<input type="time" class="input" style="width:130px;min-height:40px" value="${n[k].time}" data-act="notif-time" data-k="${k}">` : ''}</div>`;
+  const row = (k, l) => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line-soft)"><label class="row grow"><input type="checkbox" data-act="notif-on" data-k="${k}" ${n[k].on ? 'checked' : ''}> ${l}</label>${n[k].time ? `<input type="time" class="input" style="width:130px;min-height:44px" value="${n[k].time}" data-act="notif-time" data-k="${k}">` : ''}</div>`;
   return `<div class="topbar"><div class="title grow">${W('settings')}</div></div>
   <div class="card stack"><h2>🔔 الإشعارات</h2>
     ${ios && !standalone ? `<div class="banner">على الآيفون: الإشعارات بتشتغل بس بعد ما تضيف المنصة للشاشة الرئيسية (زر المشاركة ← «إضافة إلى الشاشة الرئيسية») وبـ iOS 16.4 أو أحدث.</div>` : ''}
@@ -671,10 +734,11 @@ VIEWS.settings = function () {
   <div class="card stack" style="margin-top:12px"><h2>📱 الأجهزة</h2><div data-live="pairs" id="pairs-box"><div class="skel"></div></div>
     <button class="btn sm" data-act="install">📲 ثبّت المنصة على هالجهاز</button>
     <button class="btn sm bad" data-act="unpair">افصل هالجهاز</button></div>
-  <div class="card small muted" style="margin-top:12px">المزامنة: ${DB.lastSync ? ago(DB.lastSync) : 'لسا'} · بانتظار الإرسال: ${Object.keys(DB.pending).length} · <button class="link" data-act="sync-now">زامن الآن</button><br>النسخة ${CFG.VERSION || ''}</div>`;
+  <div class="card small muted" style="margin-top:12px">${PREVIEW ? 'المزامنة: غير متاحة بالمعاينة' : `المزامنة: ${DB.lastSync ? ago(DB.lastSync) : 'لسا'} · بانتظار الإرسال: ${Object.keys(DB.pending).length}`} · <button class="link" data-act="sync-now">زامن الآن</button><br>النسخة ${CFG.VERSION || ''}</div>`;
 };
 async function loadPairs() {
   const box = $('#pairs-box'); if (!box) return;
+  if (PREVIEW) { box.innerHTML = '<div class="faint small">غير متاح بالمعاينة.</div>'; return; }
   try {
     const r = await api('pairs'); if (!r.ok) throw r;
     box.innerHTML = (r.reqs.length ? r.reqs.map(q => `<div class="banner info">📲 طلب ربط من «${esc(q.device)}» · الرمز <b class="mono">${q.code}</b> <button class="btn sm primary" data-act="approve-pair" data-code="${q.code}">وافق</button></div>`).join('') : '')
@@ -708,7 +772,7 @@ function weekSummary() {
   const topTr = Object.entries(byTr).sort((x, y) => y[1] - x[1])[0];
   const digs = a.done.filter(t => t.wasDig).length, late = all('tasks').filter(t => !t.doneAt && t.due && t.due < td).length;
   const rd = a.runs.filter(r => r.state === 'done').length, rf = a.runs.filter(r => r.state === 'failed').length;
-  const next = upcomingSeasons().find(s => s.d >= td);
+  const next = upcomingSeasons().find(s => s.d >= td && !isRunning(s)), running = upcomingSeasons().filter(isRunning);
   const L = ['🎬 ملخّص الأسبوع (' + fmtDate(addDays(td, -6)) + ' ← ' + fmtDate(td) + ')'];
   L.push('خلّصت ' + n + ' مهمة' + (p ? (n >= p ? ' ▲ أكثر من الأسبوع الماضي (' + p + ')' : ' ▼ أقل من الأسبوع الماضي (' + p + ')') : '') + '.');
   if (best) L.push('أقوى يوم: ' + fmtDate(best[0]) + ' (' + best[1] + ').');
@@ -718,6 +782,7 @@ function weekSummary() {
   if (late) L.push('⚠ ' + late + ' مهمة فات موعدها.');
   L.push('🔥 السلسلة: ' + streak() + ' يوم.');
   if (next) L.push('🪐 الموسم الجاي: ' + next.n + ' (' + fmtDate(next.d) + ').');
+  if (running.length) L.push('شغّال حالياً: ' + running.map(x => x.n).join('، ') + '.');
   return L;
 }
 function summaryCard() { const L = weekSummary(); return '<div class="card summary"><b>' + esc(L[0]) + '</b>' + L.slice(1).map(l => '<div class="small">' + esc(l) + '</div>').join('') + '</div>'; }
@@ -726,7 +791,7 @@ VIEWS.review = function () {
   const td = today(), now = Date.now(), from = now - 7 * DAY, w = weekPlan() || {}, pri = (w.pri || []).concat(['', '', '']).slice(0, 3);
   const key = planKey(), nextWeek = key > weekStart(td);
   const newIdeas = all('ideas').filter(i => !i.status || i.status === 'new').length, unread = all('inbox').filter(i => !i.read).length;
-  const ts = all('tasks'), seasons = upcomingSeasons().filter(s => s.d <= addDays(td, 42));
+  const ts = all('tasks'), seasons = upcomingSeasons().filter(s => s.d <= addDays(td, 42)).sort((a, b) => isRunning(a) - isRunning(b));
   const bad = (AG.runs || []).filter(r => (r.startedAt || 0) >= from && ['failed', 'stopped', 'waiting_approval', 'blocked'].includes(r.state));
   const digs = openTasks().filter(isDig);
   const step = (n, title, body) => '<div class="card rv"><div class="row"><span class="rv-n">' + n + '</span><h2 class="grow">' + title + '</h2></div>' + body + '</div>';
@@ -762,15 +827,50 @@ function usageMini() {
 VIEWS.usage = function () {
   const u = usageData(), cr = creditInfo(), f = Math.min(1, u.t.length / u.cap);
   const rows = crew().map(a => { const rs = u.w.filter(r => r.agent === a.id); if (!rs.length) return ''; const ok = rs.filter(r => r.state === 'done').length, bad = rs.filter(r => r.state === 'failed').length;
-    return '<div class="rv-tr" style="' + tintStyle(a.track) + '"><span>' + (a.icon || '◉') + '</span><span class="grow ellipsis">' + esc(a.name) + '</span><span class="chip">' + rs.length + '</span>' + (ok ? '<span class="faint small">✓' + ok + '</span>' : '') + (bad ? '<span class="small" style="color:var(--bad)">✕' + bad + '</span>' : '') + '<span class="mono small muted" dir="ltr">' + Math.round(u.sum(rs, u.mins)) + 'د · $' + u.sum(rs, r => r.cost).toFixed(2) + '</span></div>'; }).join('');
+    return '<div class="rv-tr" style="' + tintStyle(a.track) + '"><span>' + (a.icon || '◉') + '</span><span class="grow ellipsis">' + esc(a.name) + '</span><span class="chip">' + rs.length + '</span>' + (ok ? '<span class="faint small">✓' + ok + '</span>' : '') + (bad ? '<span class="small" style="color:var(--bad)">✕' + bad + '</span>' : '') + '<span class="mono small muted" dir="ltr">' + Math.round(u.sum(rs, u.mins)) + 'د · ≈$' + u.sum(rs, r => r.cost).toFixed(2) + '</span></div>'; }).join('');
   return '<div class="topbar"><a class="icon-btn" href="#/more" aria-label="رجوع">→</a><div class="title grow">استهلاك الرصيد</div></div>'
   + '<div class="bento"><div class="card stat"><div class="faint small">اليوم</div><div class="big">' + u.t.length + '<span class="faint small"> / ' + u.cap + '</span></div><div class="muted small">تشغيل (السقف من الإعدادات)</div><div class="steps" style="margin-top:8px"><i class="on" style="flex:' + Math.max(.001, f) + '"></i><i style="flex:' + Math.max(.001, 1 - f) + '"></i></div></div>'
   + '<div class="card stat"><div class="faint small">هالأسبوع</div><div class="big">' + u.w.length + '</div><div class="muted small">' + Math.round(u.minW) + ' دقيقة شغل' + (u.tokW ? ' · ' + Math.round(u.tokW / 1000) + 'k توكن' : '') + '</div></div>'
   + '<div class="card stat"><div class="faint small">الرصيد بيتجدّد</div><div class="big" style="font-size:22px">' + cr.txt + '</div><div class="muted small">الساعة 8 المسا</div></div></div>'
   + '<div class="section-h"><h2>كل موظف (آخر 7 أيام)</h2></div><div class="card">' + (rows || '<div class="faint small">ما اشتغل حدا هالأسبوع.</div>') + '</div>'
-  + '<p class="faint small" style="margin-top:10px">الدولار هون رقم تقديري بيرجعه Claude (كأنه سعر الـ API)، والاشتراك ما بيخصم منه فلوس. فايدته تعرف مين الموظف الأثقل. اليوم: $' + u.costT.toFixed(2) + ' · الأسبوع: $' + u.costW.toFixed(2) + '.</p>'
-  + '<div class="section-h"><h2>مساحة الدرايف</h2><span class="soon">جاي قريباً</span></div>';
+  + '<details class="sfold" style="margin-top:10px"><summary>؟ شو يعني الدولار</summary><p class="faint small">الدولار هون رقم تقديري بيرجعه Claude (كأنه سعر الـ API)، والاشتراك ما بيخصم منه فلوس. فايدته تعرف مين الموظف الأثقل. اليوم: ≈$' + u.costT.toFixed(2) + ' · الأسبوع: ≈$' + u.costW.toFixed(2) + '.</p></details>';
 };
+
+
+// ───────── تقويم المحتوى (عناصر kind:'post' بالخادم الخاص، مش بالواجهة العامة) ─────────
+const PSTAT = ['اقتراح', 'بالتصميم', 'جاهز', 'منشور'];
+const PFLAG = { LIC: 'ترخيص العرض/التخفيض (رقم وتاريخ وسعر قبل وبعد)', INF: 'مؤثرين: موثوق وإفصاح', UGC: 'موافقة أصحاب الصور', OFFICIAL: 'شعار وطني رسمي', MOON: 'مرتبط برؤية الهلال', PDPL: 'جمع بيانات شخصية', CLAIM: 'ادعاءات بدها إثبات', CHECK: 'بدها تحقق' };
+const posts = tr => Object.values(DB.items.tasks || {}).filter(x => x.kind === 'post' && !x.deleted && (!tr || x.track === tr)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+const postHoles = p => /\[[^\]]*\]/.test(p.caption || '');
+const postFlags = p => (p.flags || '').split(',').map(x => x.trim()).filter(Boolean);
+function postRow(p) {
+  const warn = postHoles(p) || postFlags(p).length;
+  return '<button class="post-row" data-act="post" data-id="' + p.id + '"><span class="mono small muted" dir="ltr">' + p.date.slice(5).replace('-', '/') + '</span><span class="grow ellipsis">' + esc(p.title) + '</span>' + (warn ? '<span class="small" style="color:var(--warn)">⚠</span>' : '') + '<span class="chip" data-st="' + esc(p.status || 'اقتراح') + '">' + esc(p.status || 'اقتراح') + '</span></button>';
+}
+function contentStrip(tr) {
+  const ps = posts(tr); if (!ps.length) return '';
+  const td = today(), up = ps.filter(p => p.date >= td && p.status !== 'منشور');
+  return '<div class="section-h"><h2>تقويم المحتوى</h2><a href="#/content/' + tr + '">الكل (' + ps.length + ')</a></div><div class="card">' + (up.slice(0, 5).map(postRow).join('') || '<div class="faint small">ما في بوستات جاية.</div>') + '</div>';
+}
+VIEWS.content = function (tr) {
+  const t = trackOf(tr), ps = posts(tr), td = today(), up = ps.filter(p => p.date >= td), past = ps.filter(p => p.date < td);
+  const by = {}; up.forEach(p => (by[p.phase || 'بدون مرحلة'] = by[p.phase || 'بدون مرحلة'] || []).push(p));
+  const done = ps.filter(p => p.status === 'منشور').length, holes = ps.filter(p => postHoles(p) && p.status !== 'منشور').length;
+  return '<div class="topbar"><a class="icon-btn" href="#/track/' + tr + '" aria-label="رجوع">→</a><div class="grow"><div class="title">تقويم المحتوى</div><div class="faint small">' + esc(t.name) + ' · ' + ps.length + ' بوست · منشور ' + done + '</div></div></div>'
+    + '<p class="muted small">كلها مسودات. المنصة ما بتنشر إشي لحالها: «منشور» يعني إنت نشرته.' + (holes ? ' <b style="color:var(--warn)">' + holes + ' نص فيه خانات [ ] لازم تنعبّى.</b>' : '') + '</p>'
+    + (Object.keys(by).map(ph => '<div class="section-h"><h2>' + esc(ph) + '</h2><span class="faint small">' + by[ph].length + '</span></div><div class="card">' + by[ph].map(postRow).join('') + '</div>').join('') || '<div class="empty">ما في بوستات جاية.</div>')
+    + (past.length ? '<details class="sfold" style="margin-top:16px"><summary>اللي فات (' + past.length + ')</summary><div class="card">' + past.map(postRow).join('') + '</div></details>' : '');
+};
+function postSheet(p) {
+  const fl = postFlags(p), holes = postHoles(p);
+  sheet('<h2>' + esc(p.title) + '</h2><div class="faint small">' + esc(fmtDate(p.date)) + (p.time ? ' · ' + esc(p.time) : '') + (p.format ? ' · ' + esc(p.format) : '') + (p.channel ? ' · ' + esc(p.channel) : '') + (p.tier ? ' · ' + esc(p.tier) : '') + '</div>'
+    + (fl.length ? '<div class="banner" style="margin-top:10px">⚠ قبل النشر تأكد: ' + fl.map(f => esc(PFLAG[f] || f)).join('، ') + '</div>' : '')
+    + (holes ? '<div class="banner" style="margin-top:10px">⚠ النص فيه خانات [ ] لازم تنعبّى قبل النشر.</div>' : '')
+    + (p.caption ? '<div class="section-h"><h3>النص</h3><button class="btn sm" data-act="post-copy" data-id="' + p.id + '">انسخ</button></div><div class="card result" style="white-space:pre-wrap">' + esc(p.caption) + '</div>' : '')
+    + (p.brief ? '<div class="section-h"><h3>بريف التصميم</h3>' + (p.designDue ? '<span class="faint small">التسليم ' + esc(fmtDate(p.designDue)) + '</span>' : '') + '</div><div class="card small" style="white-space:pre-wrap">' + esc(p.brief) + '</div>' : '')
+    + (p.notes ? '<div class="faint small" style="margin-top:8px;white-space:pre-wrap">' + esc(p.notes) + '</div>' : '')
+    + '<div class="section-h"><h3>الحالة</h3></div><div class="chips">' + PSTAT.map(x => '<button class="chip ' + ((p.status || 'اقتراح') === x ? 'on' : '') + '" data-act="post-status" data-id="' + p.id + '" data-v="' + x + '">' + x + '</button>').join('') + '</div>');
+}
 
 function viewPair() {
   let code = sessionStorage.getItem('m.pcode'), secret = sessionStorage.getItem('m.psecret');
@@ -798,7 +898,7 @@ function startPairPoll() {
 function setToken(t) { TOKEN = t; LS.setItem('m.token', t); DB.rev = 0; saveDB(); render(); doSync(); pollAgents(); }
 
 // ───────── الورقة السفلية ─────────
-function sheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#sheet').classList.add('on'); $('#sheet-bg').classList.add('on'); const f = $('#sheet [autofocus]'); if (f) setTimeout(() => f.focus(), 300); }
+function sheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; iconify($('#sheet')); $('#sheet').classList.add('on'); $('#sheet-bg').classList.add('on'); const f = $('#sheet [autofocus]'); if (f) setTimeout(() => f.focus(), 300); }
 function closeSheet() { $('#sheet').classList.remove('on'); $('#sheet-bg').classList.remove('on'); }
 function taskSheet(t, preset) {
   const isNew = !t; t = t || Object.assign({ track: 'general', stage: 'جاهز', diff: 1 }, preset || {});
@@ -1057,6 +1157,13 @@ function seedPersonal() {
 }
 ACT['week-save'] = () => saveWeek();
 ACT['copy-summary'] = () => { const txt = weekSummary().join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('انسخ ✓'), () => toast('ما زبط النسخ')); };
+ACT.post = d => { const p = DB.items.tasks[d.id]; if (p) postSheet(p); };
+ACT['post-status'] = d => {
+  const p = DB.items.tasks[d.id]; if (!p) return;
+  if (d.v === 'منشور' && postHoles(p)) { toast('عبّي الخانات [ ] بالنص أول'); return; }
+  const n = put('tasks', Object.assign({}, p, { status: d.v })); haptic.tap(); postSheet(n); softRender();
+};
+ACT['post-copy'] = d => { const p = DB.items.tasks[d.id]; if (!p) return; (navigator.clipboard ? navigator.clipboard.writeText(p.caption || '') : Promise.reject()).then(() => toast('انسخ ✓'), () => toast('ما زبط النسخ')); };
 function boot() {
   loadDB(); applyTheme(); seedIdeas(); seedPersonal();
   if (PREVIEW) { document.body.classList.add('is-preview'); document.body.insertAdjacentHTML('afterbegin', '<div class="preview-bar" role="status">معاينة للقراءة فقط: بيانات تجريبية، وما في شي بينحفظ ولا بيتزامن</div>'); }
