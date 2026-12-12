@@ -59,7 +59,7 @@ h1{font-size:28px;line-height:1.2}h2{font-size:20px;line-height:1.3}h3{font-size
 #tabs{position:fixed;inset-inline:0;bottom:0;z-index:20;height:calc(var(--tab-h) + var(--safe-b));padding-bottom:var(--safe-b);
   display:flex;background:color-mix(in oklab,var(--bg1) 94%,transparent);border-top:1px solid var(--line)}
 #tabs a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--text3);font-size:12px;position:relative;min-width:48px}
-#tabs a .ic{font-size:20px;line-height:1;filter:grayscale(1);opacity:.75;transition:transform var(--d-fast) var(--ease-out)}
+#tabs a .ic{font-size:20px;line-height:1;opacity:.8;transition:transform var(--d-fast) var(--ease-out)}
 #tabs a.on{color:var(--text1)}
 #tabs a.on .ic{filter:none;opacity:1;transform:translateY(-2px)}
 #tabs a.on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--accent);box-shadow:0 0 12px var(--accent-glow)}
@@ -354,3 +354,13 @@ textarea.input{min-height:90px;resize:vertical;line-height:1.6}
 .card.summary{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 /* لمس: أهداف 44px على الجوال */
 @media (pointer:coarse){.btn.sm{min-height:44px}button.chip,a.chip{min-height:40px}.task .meta .chip{min-height:24px}}
+
+/* أيقونات SVG للتبويبات */
+#tabs a .ic svg{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#tabs a.on .ic{color:var(--accent)}
+/* طيّ تفاصيل الموسم */
+.sfold summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--text2);font-size:13px;list-style:none}
+.sfold summary::-webkit-details-marker{display:none}
+.sfold summary::before{content:"▸";margin-inline-end:6px;transition:transform var(--d-fast)}
+.sfold[open] summary::before{transform:rotate(90deg)}
+[dir=rtl] .sfold summary::before{content:"◂"}[dir=rtl] .sfold[open] summary::before{transform:rotate(-90deg)}
