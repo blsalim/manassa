@@ -4,6 +4,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const webpush = require('web-push');
+const { base, ev, describe, handleEvent, finishRun } = require('./events.js');
 
 const ROOT = path.join(__dirname, '..');
 const SECRETS = path.join(ROOT, 'secrets');
@@ -190,58 +191,11 @@ const runs = {};       // runId -> {proc, run, agent, buf, dirty}
 const busy = {};       // agentId -> runId
 const queue = [];
 const uid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-const base = p => path.basename(String(p || ''));
 function lessons(agent) { try { return fs.readFileSync(path.join(WS, 'دروس', agent.id + '.md'), 'utf8').slice(-4000); } catch (e) { return ''; } }
 function addLesson(agent, why, text) {
   fs.mkdirSync(path.join(WS, 'دروس'), { recursive: true });
   fs.appendFileSync(path.join(WS, 'دروس', agent.id + '.md'), `- (${ymd(new Date())}، ${why || 'ملاحظة'}) ${text}\n`);
 }
-function ev(R, k, s) { const t = Date.now(); R.pend.push({ t, k, s: String(s).slice(0, 240) }); R.run.lastEventAt = t; R.dirty = true; }
-function describe(name, i) {
-  i = i || {};
-  switch (name) {
-    case 'Read': return ['read', `عم يقرأ «${base(i.file_path)}»`];
-    case 'Write': return ['write', `كتب «${base(i.file_path)}»`];
-    case 'Edit': case 'MultiEdit': return ['write', `عدّل «${base(i.file_path)}»`];
-    case 'NotebookEdit': return ['write', 'عدّل دفتر'];
-    case 'Glob': case 'Grep': case 'LS': return ['read', 'عم يدوّر بالملفات'];
-    case 'Bash': case 'PowerShell': return ['build', 'شغّل أمر: ' + (i.description || String(i.command || '').slice(0, 70))];
-    case 'WebSearch': return ['web', 'عم يبحث: ' + (i.query || '')];
-    case 'WebFetch': return ['web', 'عم يقرأ صفحة من النت'];
-    case 'Task': case 'Agent': return ['build', 'كلّف مساعد: ' + (i.description || '')];
-    case 'TodoWrite': return ['check', 'حدّث خطة الشغل'];
-    default: return ['build', 'خطوة: ' + name];
-  }
-}
-function handleEvent(R, e) {
-  const run = R.run;
-  if (e.type === 'system' && e.subtype === 'init') { run.sessionId = e.session_id; R.dirty = true; return; }
-  if (e.type === 'assistant' && e.message && Array.isArray(e.message.content)) {
-    for (const b of e.message.content) {
-      if (b.type === 'text' && b.text.trim()) {
-        const first = b.text.trim().split('\n').find(l => l.trim()) || '';
-        if (!/^\s*```/.test(first)) { run.now = first.replace(/[#*`>]/g, '').slice(0, 140); ev(R, 'say', run.now); }
-      } else if (b.type === 'tool_use') {
-        if (b.name === 'TodoWrite' && b.input && Array.isArray(b.input.todos)) {
-          const td = b.input.todos; run.stepTotal = td.length; run.stepIndex = td.filter(x => x.status === 'completed').length;
-          const cur = td.find(x => x.status === 'in_progress'); if (cur) run.now = cur.activeForm || cur.content;
-          ev(R, 'check', `الخطة: ${run.stepIndex} من ${run.stepTotal}` + (cur ? ' · ' + (cur.activeForm || cur.content) : ''));
-        } else {
-          const [k, s] = describe(b.name, b.input); run.now = s; ev(R, k, s);
-          if (b.name === 'Write' && b.input && b.input.file_path) { run.outputs = (run.outputs || []).filter(o => o.path !== b.input.file_path).concat({ path: b.input.file_path, label: base(b.input.file_path) }).slice(-12); }
-        }
-      }
-    }
-    return;
-  }
-  if (e.type === 'user' && e.message && Array.isArray(e.message.content)) {
-    const err = e.message.content.find(c => c.type === 'tool_result' && c.is_error);
-    if (err && Date.now() - (R.lastWarn || 0) > 15000) { R.lastWarn = Date.now(); ev(R, 'warn', 'خطوة ما زبطت، عم يجرّب طريقة ثانية'); }
-    return;
-  }
-  if (e.type === 'result') { R.result = e; if (e.session_id) run.sessionId = e.session_id; }
-}
-
 async function startRun(agent, prompt, opts) {
   opts = opts || {};
   const id = opts.runId || uid();
@@ -277,14 +231,7 @@ async function startRun(agent, prompt, opts) {
     if (res.usage) { const u = res.usage; run.tokens = (run.tokens || 0) + (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_creation_input_tokens || 0); }
     if (R.stopped) { run.state = 'stopped'; run.now = 'انوقف. بتقدر تكمّل أو تصحّح.'; }
     else if (R.killedFor === 'restart') { /* تصحيح: تشغيل جديد بيكمّل */ return; }
-    else if (res.is_error || (code !== 0 && !text)) { run.state = 'failed'; run.error = (text || errTxt.split('\n').filter(Boolean).slice(-1)[0] || ('رمز ' + code)).slice(0, 300); if (/not logged in|\/login/i.test(run.error)) run.error = 'Claude على اللابتوب مش مسجّل دخول. افتح ملف «تسجيل دخول الطاقم» على اللابتوب مرة وحدة.'; run.now = 'ما زبط'; ev(R, 'warn', 'فشل: ' + run.error); }
-    else {
-      const m = text.match(/\[\[\s*موافقة\s*:\s*([^\]]+)\]\]/);
-      run.result = text.replace(/```json[\s\S]*?```/g, '').replace(/\[\[[^\]]*\]\]/g, '').trim().slice(0, 6000);
-      if (m) { run.state = 'waiting_approval'; run.blockReason = 'ناطر موافقتك: ' + m[1].trim(); run.now = run.blockReason; ev(R, 'ask', run.blockReason); }
-      else { run.state = 'done'; run.now = 'خلّص ✓'; ev(R, 'done', 'خلّص'); }
-      if (run.kind === 'ideas') await saveIdeas(run, text);
-    }
+    else { finishRun(R, code, errTxt); if (run.state !== 'failed' && run.kind === 'ideas') await saveIdeas(run, text); }
     delete busy[agent.id];
     await flush(true);
     delete runs[id];

@@ -1,0 +1,6 @@
+{
+  "name": "manassa",
+  "private": true,
+  "description": "المنصة: اختبارات الخادم والعامل",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}

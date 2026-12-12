@@ -1,7 +1,7 @@
 // ملف مبني تلقائياً (node server/build.js). لا تعدّله يدوياً.
 // قلب خادم «المنصة» — نفس الكود بيشتغل على Google Apps Script وعلى الخادم التجريبي المحلي.
 // S = محوّل التخزين (Drive أو ملفات محلية). ما في هون أي سر.
-var CORE_VERSION = 4;
+var CORE_VERSION = 5;
 var COLS = ['tasks', 'ideas', 'inbox', 'numbers', 'subs', 'settings', 'seasons'];
 var KEEP_DAYS = 45;          // المهام المخلّصة/المحذوفة بتنأرشف بعد هالمدة
 var MAX_RUNS = 40;           // آخر 40 تشغيل للموظفين، والباقي أرشيف
@@ -69,9 +69,9 @@ function coreSync(req, S) {
     var wrote = false;
     for (var i = 0; i < changes.length; i++) {
       var c = changes[i];
-      if (!c || COLS.indexOf(c.col) < 0 || !c.id) continue;
+      if (!c || COLS.indexOf(c.col) < 0 || typeof c.id !== 'string' || !c.id || c.id === '__proto__' || c.id.length > 200) continue;
       var col = st.cols[c.col] || (st.cols[c.col] = {});
-      var cur = col[c.id];
+      var cur = Object.prototype.hasOwnProperty.call(col, c.id) ? col[c.id] : null;
       if (cur && (cur.updatedAt || 0) > (c.updatedAt || 0)) continue;
       st.rev++;
       c._rev = st.rev;
@@ -214,7 +214,8 @@ function corePairReq(req, S) {
 function corePairCheck(req, S) {
   var p = S.read('pairs') || {}, h = S.hash(String(req.secret || ''));
   var r = (p.reqs || []).filter(function (x) { return x.secretHash === h; })[0];
-  if (!r) return coreErr('expired');
+  // بعد 15 دقيقة الرمز بينتهي، حتى لو انوافق عليه، والجوال بيطلب رمز جديد
+  if (!r || S.now() - r.at >= 15 * 6e4) return coreErr('expired');
   if (r.status !== 'approved') return { ok: true, status: r.status };
   return S.lock(function () {
     var p2 = S.read('pairs') || {}, tok = r.tokenPlain;
