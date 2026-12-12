@@ -1,6 +1,6 @@
 // المنصة — Service Worker: بيخزّن الواجهة للعمل بدون نت، وبيستقبل الإشعارات.
-const V = 'manassa-v12';
-const SHELL = ['./', 'index.html', 'styles.css?v=12', 'config.js?v=12', 'data.js?v=12', 'occasions.js?v=12', 'app.js?v=12', 'manifest.webmanifest',
+const V = 'manassa-v13';
+const SHELL = ['./', 'index.html', 'styles.css?v=13', 'config.js?v=13', 'data.js?v=13', 'occasions.js?v=13', 'app.js?v=13', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/badge.png',
   'fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2', 'fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2', 'fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2',
   'fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2', 'fonts/ibm-plex-sans-arabic-latin-400-normal.woff2', 'fonts/ibm-plex-sans-arabic-latin-500-normal.woff2',

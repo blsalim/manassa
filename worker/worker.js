@@ -5,6 +5,7 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const webpush = require('web-push');
 const { base, ev, describe, handleEvent, finishRun } = require('./events.js');
+const { scanOutputs, resolveOpen } = require('./outputs.js');
 
 const ROOT = path.join(__dirname, '..');
 const SECRETS = path.join(ROOT, 'secrets');
@@ -283,7 +284,10 @@ async function handleCmd(c) {
   const agent = AGENTS.find(a => a.id === c.agent);
   log('cmd', c.kind, c.agent, (c.text || '').slice(0, 60));
   if (c.kind === 'test_push') return notify('تجربة ✓', 'الإشعارات واصلة من اللابتوب. كل إشي تمام.', './#/settings', 'test');
-  if (c.kind === 'rescan') { scanRawi(true); return; }
+  if (c.kind === 'rescan') {
+    if (c.meta && c.meta.open) { const p = resolveOpen(WS, scanOutputs(WS), String(c.meta.open)); if (p) { spawn('explorer.exe', [p], { detached: true, stdio: 'ignore' }).unref(); log('فتح', p); } else log('فتح: مش موجود', c.meta.open); return; }
+    scanRawi(true); syncOutputs(); return;
+  }
   if (!agent) return;
   if (c.kind === 'stop') {
     const R = runs[c.runId] || runs[busy[agent.id]]; if (R && R.proc) { R.stopped = true; killTree(R.proc.pid); }
@@ -321,6 +325,16 @@ function pump() {
 
 // ───────── خط إنتاج راوي (قراءة فقط) ─────────
 let rawiCache = null, rawiDirty = false, rawiAt = 0;
+// مخرجات «مساحات العمل»: القائمة بس (أسماء ومسارات) بتنحفظ بالمزامنة الخاصة، والملفات بتضل على اللابتوب
+let outSig = '';
+async function syncOutputs() {
+  try {
+    const items = scanOutputs(WS), sig = JSON.stringify(items.map(x => [x.id, x.at, x.files, x.entry]));
+    if (sig === outSig) return;
+    await pushItems([{ col: 'settings', id: 'outputs', root: WS, items, at: Date.now(), updatedAt: Date.now() }]);
+    outSig = sig; log('مخرجات:', items.length);
+  } catch (e) { log('outputs err', e.message); }
+}
 function scanRawi(force) {
   if (!force && Date.now() - rawiAt < 10 * 6e4) return; rawiAt = Date.now();
   const agent = AGENTS.find(a => a.id === 'rawi-producer'); if (!agent) return;
@@ -383,10 +397,12 @@ async function main() {
   for (;;) { try { await ensureClaim(); break; } catch (e) { log('ما في اتصال، بحاول بعد 30 ث:', e.message); await new Promise(r => setTimeout(r, 30000)); } }
   await pullState().catch(e => log('pull err', e.message));
   scanRawi(true);
+  syncOutputs();
   pollLoop();
   setInterval(() => flush(), 2500);
   setInterval(() => pullState().then(scheduler).catch(e => log('sched err', e.message)), 30000);
   setInterval(() => scanRawi(false), 60000);
+  setInterval(syncOutputs, 5 * 6e4);
 }
 process.on('unhandledRejection', e => log('unhandled', String(e && e.message || e)));
 main();
