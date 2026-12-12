@@ -12,6 +12,7 @@ const S = {
   hash: s => crypto.createHash('sha256').update(s, 'utf8').digest('hex'),
   random: n => crypto.randomBytes(n).toString('hex').slice(0, n),
   lock: fn => fn(),
+  driveUsage: () => { let bytes = 0, files = 0; const walk = d => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, x.name); if (x.isDirectory()) walk(p); else { files++; bytes += fs.statSync(p).size; } } }; try { walk(DATA); } catch (e) {} return { bytes, files, quota: null, at: Date.now() }; },
   read: n => { const f = path.join(DATA, n + '.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; },
   write: (n, o) => fs.writeFileSync(path.join(DATA, n + '.json'), JSON.stringify(o)),
   archive: (n, items) => { const f = path.join(DATA, 'archive-' + n + '.json'); const a = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : []; fs.writeFileSync(f, JSON.stringify(a.concat(items))); },

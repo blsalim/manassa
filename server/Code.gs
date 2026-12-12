@@ -1,12 +1,18 @@
 // ملف مبني تلقائياً (node server/build.js). لا تعدّله يدوياً.
 // قلب خادم «المنصة» — نفس الكود بيشتغل على Google Apps Script وعلى الخادم التجريبي المحلي.
 // S = محوّل التخزين (Drive أو ملفات محلية). ما في هون أي سر.
-var CORE_VERSION = 3;
+var CORE_VERSION = 4;
 var COLS = ['tasks', 'ideas', 'inbox', 'numbers', 'subs', 'settings', 'seasons'];
 var KEEP_DAYS = 45;          // المهام المخلّصة/المحذوفة بتنأرشف بعد هالمدة
 var MAX_RUNS = 40;           // آخر 40 تشغيل للموظفين، والباقي أرشيف
 var MAX_LOG = 300;
 var MAX_CMDS = 80;
+
+function coreHealth(S) {
+  var hb = S.getProp('HB'), du = null;
+  try { du = S.driveUsage ? S.driveUsage() : null; } catch (e) { du = { error: String(e && e.message || e) }; }
+  return { ok: true, v: CORE_VERSION, drive: du, worker: hb ? JSON.parse(hb) : null, time: S.now() };
+}
 
 function coreErr(m) { return { ok: false, error: m }; }
 
@@ -30,6 +36,7 @@ function coreHandle(req, S) {
     case 'sync': return coreSync(req, S);
     case 'cmd': return coreCmd(req, S, role);
     case 'agents': return coreAgents(req, S);
+    case 'health': return coreHealth(S);
     case 'run': return coreRun(req, S);
     case 'upload': return coreUpload(req, S);
     case 'pairs': return corePairs(req, S);
@@ -347,6 +354,19 @@ function gasStore_() {
       var id = gasFileId_('99-أرشيف', name + '.json', true), s = gasReadText_(id);
       var arr = s ? JSON.parse(s) : [];
       gasWriteText_(id, JSON.stringify(arr.concat(items)));
+    },
+    // مجموع حجم الملفات اللي أنشأها السكربت (صلاحية drive.file ما بتشوف غيرها). محفوظ ساعة بالكاش.
+    driveUsage: function () {
+      var c = cache.get('du'); if (c) return JSON.parse(c);
+      var bytes = 0, files = 0, tok = null;
+      do {
+        var r = Drive.Files.list({ q: 'trashed=false', fields: 'nextPageToken,files(size)', pageSize: 1000, pageToken: tok || undefined });
+        (r.files || []).forEach(function (f) { files++; bytes += Number(f.size || 0); });
+        tok = r.nextPageToken;
+      } while (tok);
+      var q = null; try { var ab = Drive.About.get({ fields: 'storageQuota' }); q = ab.storageQuota; } catch (e) {}
+      var out = { bytes: bytes, files: files, quota: q ? { used: Number(q.usage || 0), limit: Number(q.limit || 0) } : null, at: Date.now() };
+      cache.put('du', JSON.stringify(out), 3600); return out;
     },
     upload: function (track, name, mime, b64) {
       var folder = gasSub_(gasSub_(gasRoot_(), TRACK_FOLDER[track] || '00-الصندوق'), 'مرفوعات');

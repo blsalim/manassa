@@ -97,6 +97,19 @@ function gasStore_() {
       var arr = s ? JSON.parse(s) : [];
       gasWriteText_(id, JSON.stringify(arr.concat(items)));
     },
+    // مجموع حجم الملفات اللي أنشأها السكربت (صلاحية drive.file ما بتشوف غيرها). محفوظ ساعة بالكاش.
+    driveUsage: function () {
+      var c = cache.get('du'); if (c) return JSON.parse(c);
+      var bytes = 0, files = 0, tok = null;
+      do {
+        var r = Drive.Files.list({ q: 'trashed=false', fields: 'nextPageToken,files(size)', pageSize: 1000, pageToken: tok || undefined });
+        (r.files || []).forEach(function (f) { files++; bytes += Number(f.size || 0); });
+        tok = r.nextPageToken;
+      } while (tok);
+      var q = null; try { var ab = Drive.About.get({ fields: 'storageQuota' }); q = ab.storageQuota; } catch (e) {}
+      var out = { bytes: bytes, files: files, quota: q ? { used: Number(q.usage || 0), limit: Number(q.limit || 0) } : null, at: Date.now() };
+      cache.put('du', JSON.stringify(out), 3600); return out;
+    },
     upload: function (track, name, mime, b64) {
       var folder = gasSub_(gasSub_(gasRoot_(), TRACK_FOLDER[track] || '00-الصندوق'), 'مرفوعات');
       var stamp = Utilities.formatDate(new Date(), 'Asia/Amman', 'yyyy-MM-dd');

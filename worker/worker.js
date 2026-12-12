@@ -144,6 +144,16 @@ async function scheduler() {
 }
 
 // ───────── تشغيل الموظفين ─────────
+let AUTH = { loggedIn: null, at: 0 };
+function checkAuth() {
+  const env = Object.assign({}, process.env); delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN;
+  let out = '', p;
+  try { p = spawn(findClaude(), ['auth', 'status'], { env, windowsHide: true }); } catch (e) { return; }
+  const kill = setTimeout(() => { try { p.kill(); } catch (e) {} }, 30000);
+  p.stdout.on('data', d => { out += d; });
+  p.on('error', () => {});
+  p.on('close', () => { clearTimeout(kill); try { const j = JSON.parse(out); const was = AUTH.loggedIn; AUTH = { loggedIn: !!j.loggedIn, method: j.authMethod || '', at: Date.now() }; if (was === false && AUTH.loggedIn) log('Claude صار مسجّل دخول ✓'); } catch (e) { AUTH = { loggedIn: null, at: Date.now() }; } });
+}
 function findClaude() {
   if (process.env.CLAUDE_PATH) return process.env.CLAUDE_PATH;
   if (cfg.claudePath && fs.existsSync(cfg.claudePath)) return cfg.claudePath;
@@ -411,7 +421,7 @@ async function ensureClaim() {
 }
 async function pollLoop() {
   try {
-    const r = await api('w_poll', { info: { host: os.hostname(), v: VERSION, running: Object.keys(busy).length, queued: queue.length } });
+    const r = await api('w_poll', { info: { host: os.hostname(), v: VERSION, running: Object.keys(busy).length, queued: queue.length, claude: AUTH } });
     if (r.ok) for (const c of r.commands) await handleCmd(c).catch(e => log('cmd err', e.message));
     else log('poll', r.error);
   } catch (e) { log('poll err', e.message); }
@@ -421,6 +431,7 @@ async function main() {
   if (!API) { log('ما في عنوان خادم. حط api بـ secrets/config.json'); process.exit(1); }
   fs.writeFileSync(path.join(__dirname, 'worker.pid'), String(process.pid));
   AGENTS.forEach(a => { if (a.cwd.startsWith(WS)) fs.mkdirSync(a.cwd, { recursive: true }); });
+  checkAuth(); setInterval(checkAuth, 10 * 6e4);
   log('بدأ العامل', VERSION, 'API', API.replace(/\/s\/[^/]+/, '/s/…'), 'claude:', findClaude());
   for (;;) { try { await ensureClaim(); break; } catch (e) { log('ما في اتصال، بحاول بعد 30 ث:', e.message); await new Promise(r => setTimeout(r, 30000)); } }
   await pullState().catch(e => log('pull err', e.message));

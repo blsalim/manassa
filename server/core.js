@@ -1,11 +1,17 @@
 // قلب خادم «المنصة» — نفس الكود بيشتغل على Google Apps Script وعلى الخادم التجريبي المحلي.
 // S = محوّل التخزين (Drive أو ملفات محلية). ما في هون أي سر.
-var CORE_VERSION = 3;
+var CORE_VERSION = 4;
 var COLS = ['tasks', 'ideas', 'inbox', 'numbers', 'subs', 'settings', 'seasons'];
 var KEEP_DAYS = 45;          // المهام المخلّصة/المحذوفة بتنأرشف بعد هالمدة
 var MAX_RUNS = 40;           // آخر 40 تشغيل للموظفين، والباقي أرشيف
 var MAX_LOG = 300;
 var MAX_CMDS = 80;
+
+function coreHealth(S) {
+  var hb = S.getProp('HB'), du = null;
+  try { du = S.driveUsage ? S.driveUsage() : null; } catch (e) { du = { error: String(e && e.message || e) }; }
+  return { ok: true, v: CORE_VERSION, drive: du, worker: hb ? JSON.parse(hb) : null, time: S.now() };
+}
 
 function coreErr(m) { return { ok: false, error: m }; }
 
@@ -29,6 +35,7 @@ function coreHandle(req, S) {
     case 'sync': return coreSync(req, S);
     case 'cmd': return coreCmd(req, S, role);
     case 'agents': return coreAgents(req, S);
+    case 'health': return coreHealth(S);
     case 'run': return coreRun(req, S);
     case 'upload': return coreUpload(req, S);
     case 'pairs': return corePairs(req, S);
