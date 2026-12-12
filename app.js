@@ -119,6 +119,10 @@ function seedPreviewPosts() {
    { id: 'demo-p2', date: d(6), time: '13:30', title: 'كاروسيل: 3 أصناف الأكثر طلباً', caption: 'جرّبتوهم؟ اختاروا المفضل بالتعليقات', brief: '3 شرائح، صنف بكل شريحة', format: 'كاروسيل', channel: 'انستغرام + تيك توك', phase: 'تشويق', status: 'بالتصميم', designDue: d(2), goal: 'تفاعل', moment: 'بعد صلاة الجمعة' },
    { id: 'demo-p3', date: d(10), time: '19:00', postType: 'إعلان', title: 'تعزيز بوست الطلب المسبق', caption: 'اطلب بدري وارتاح', brief: 'نفس تصميم البوست الأصلي بمقاس 9:16', format: 'ستوري', channel: 'انستغرام', phase: 'تشويق', status: 'اقتراح', designDue: d(5), goal: 'طلبات', promo: 'DEMO1', budget: '[الميزانية]', flags: 'GEO' }]
     .forEach(p => { DB.items.tasks = DB.items.tasks || {}; DB.items.tasks[p.id] = Object.assign({ col: 'tasks', kind: 'post', track: 'sweets', updatedAt: 1, createdAt: Date.now() }, p); });
+  DB.items.settings = DB.items.settings || {};
+  DB.items.settings.outputs = { col: 'settings', id: 'outputs', root: 'C:\\مثال\\مساحات العمل', updatedAt: 1, items: [
+    { id: 'demo-o1', track: 'sweets', title: 'داشبورد ركن الحلويات', rel: 'ركن-الحلويات/داشبورد', entry: 'index.html', kind: 'html', files: 1, at: Date.now() - 36e5 },
+    { id: 'demo-o2', track: 'shai', title: 'تصاميم شاي مرعي · يناير 2027', rel: 'شاي-مرعي/يناير-2027', entry: 'index.html', kind: 'html', files: 151, at: Date.now() - 2 * 36e5 }] };
 }
 const crew = () => (AG.catalog && AG.catalog.length ? AG.catalog : DEFAULT_CREW);
 const workerOnline = () => AG.worker && (Date.now() - (AG.skew || 0) - AG.worker.at) < 90e3;
@@ -169,7 +173,7 @@ const doneCount = (from) => Object.values(DB.items.tasks).filter(t => t.doneAt &
 
 // ───────── المهام ─────────
 const openTasks = () => all('tasks').filter(t => !t.doneAt);
-const todayTasks = () => all('tasks').filter(t => t.today === today());
+const todayTasks = () => all('tasks').filter(t => t.today === today()).sort((a, b) => (a.order == null ? 9e15 : a.order) - (b.order == null ? 9e15 : b.order) || a.createdAt - b.createdAt);
 function suggestions() {
   const td = today();
   return openTasks().filter(t => t.today !== td).map(t => {
@@ -426,7 +430,7 @@ VIEWS.home = function () {
 };
 function prioCard(t, i) {
   const done = !!t.doneAt;
-  return `<div class="prio ${done ? 'doing' : ''}" style="${tintStyle(t.track)}" data-task="${t.id}"><span class="num">${i + 1}</span>
+  return `<div class="prio ${done ? 'doing' : ''}" style="${tintStyle(t.track)}" data-task="${t.id}">${!done && todayTasks().filter(x => !x.doneAt).length > 1 ? `<button class="num drag-h" data-drag="${t.id}" aria-label="اسحب لترتيب الأولوية (أو الأسهم)" title="اسحب لترتيبها">⠿ ${i + 1}</button>` : `<span class="num">${i + 1}</span>`}
     <div class="tt">${done ? '✓ ' : ''}${esc(t.title)}</div>
     <div class="fs">${t.firstStep ? 'أول خطوة: <b>' + esc(t.firstStep) + '</b>' : '<span class="faint">بدها أول خطوة واضحة</span>'} · <span class="faint">${esc(trackOf(t.track).name)}</span></div>
     ${done ? `<div class="small muted">خلصت ${hhmm(t.doneAt)} · +${taskXP(t)} نقطة</div>` : `<div class="acts"><button class="btn primary" data-act="focus" data-id="${t.id}">🎬 ${W('start')}</button><button class="btn ok" data-act="done-prio" data-id="${t.id}">✓ ${W('done')}</button><button class="btn ghost" data-act="postpone" data-id="${t.id}">${W('postpone')}</button></div>`}</div>`;
@@ -480,10 +484,17 @@ VIEWS.track = function (id) {
   <div class="row wrap" style="margin-bottom:12px">${extra}<button class="btn sm" data-act="new-task" data-track="${tr.id}">+ مهمة</button></div>
   <div class="chips" style="margin-bottom:12px"><button class="chip ${!sec ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="">الكل</button>${tr.sections.map(s => `<button class="chip ${sec === s ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   ${contentStrip(tr.id)}
+  ${outputsCard(tr.id)}
   ${boardHTML(ts)}
   <div class="faint small" style="margin-top:8px">✓ خلص بهالمسار: ${doneN}</div>`;
 };
 
+const outDoc = () => (DB.items.settings || {}).outputs || {};
+const outputs = tr => (outDoc().items || []).filter(o => !tr || o.track === tr);
+function outputsCard(tr) {
+  const os = outputs(tr); if (!os.length) return '';
+  return '<div class="section-h"><h2>💻 على اللابتوب</h2><span class="faint small">ما بينرفعوا</span></div><div class="card">' + os.map(o => `<div class="out-row"><div class="grow"><b>${esc(o.title)}</b><div class="faint small">${o.files} ملف · آخر تعديل ${ago(o.at)}${o.entry ? ' · ' + esc(o.entry) : ''}</div></div><button class="btn sm" data-act="out-open" data-id="${o.id}">افتح</button><button class="btn sm ghost" data-act="out-copy" data-id="${o.id}">نسخ المسار</button></div>`).join('') + '</div>';
+}
 function boardHTML(ts) {
   const byS = STAGES.map(s => [s, ts.filter(t => (t.stage || 'جاهز') === s)]);
   if (matchMedia('(max-width:700px)').matches) {
@@ -1085,6 +1096,7 @@ function searchAll(q) {
   allSeasons().filter(s => hit(s.n)).slice(0, 6).forEach(s => out.push({ k: 'موسم', t: s.n, sub: fmtDate(s.d), act: 'season-open', n: s.n }));
   T.filter(t => t.kind === 'post' && hit(t.title, t.caption, t.promo, t.phase)).slice(0, 8)
     .forEach(t => out.push({ k: t.postType === 'إعلان' ? 'إعلان' : 'بوست', t: t.title, sub: fmtDate(t.date) + ' · ' + trackOf(t.track).name, act: 'post', id: t.id }));
+  outputs().filter(o => hit(o.title, o.rel)).forEach(o => out.push({ k: 'مخرج', t: o.title, sub: trackOf(o.track).name + ' · على اللابتوب', go: '#/track/' + o.track }));
   all('inbox').filter(i => hit(i.title, i.body)).slice(0, 5).forEach(i => out.push({ k: 'إشعار', t: i.title, go: i.url || '#/inbox' }));
   return out.slice(0, 40);
 }
@@ -1184,6 +1196,8 @@ const ACT = {
   'idea-swipe': d => ideaSwipe(d.dir),
   'idea-start': d => { ideaStart(DB.items.ideas[d.id]); render(); },
   search: d => openSearch(d.q || ''),
+  'out-open': async d => { const c = await sendCmd('rescan', 'general', '', { meta: { open: d.id } }); if (c) toast('بينفتح على اللابتوب ✓'); },
+  'out-copy': d => { const o = outputs().find(x => x.id === d.id), root = outDoc().root || ''; if (!o) return; const p = (root + '/' + o.rel + (o.entry ? '/' + o.entry : '')).replace(/\//g, '\\'); (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast('انسخ المسار ✓ الصقه بمستكشف الملفات'), () => toast(p)); },
   go: d => { closeSheet(); if (location.hash !== d.h) location.hash = d.h; },
   'idea-open': d => ideaSheet(DB.items.ideas[d.id]),
   'season-open': d => seasonSheet(d.n),
@@ -1248,6 +1262,27 @@ async function uploadFile(file, track) {
 }
 function shrink(file) { return new Promise(res => { const img = new Image(); img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => res(b || file), 'image/jpeg', .82); }; img.onerror = () => res(file); img.src = URL.createObjectURL(file); }); }
 
+// ───────── ترتيب الأولويات بالسحب (لمس/ماوس) أو بالأسهم ─────────
+function saveOrder(box) { [...box.querySelectorAll('.prio[data-task]')].forEach((x, k) => { const t = DB.items.tasks[x.dataset.task]; if (t && t.order !== k) { t.order = k; put('tasks', t); } }); }
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('[data-drag]'); if (!h) return;
+  const card = h.closest('.prio'), box = card && card.parentElement; if (!box) return;
+  e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch (er) {} card.classList.add('dragging'); haptic.tap();
+  const move = ev => {
+    const sibs = [...box.querySelectorAll('.prio[data-task]')].filter(x => x !== card);
+    const before = sibs.find(x => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+    if (before) { if (card.nextElementSibling !== before) box.insertBefore(card, before); } else if (sibs.length && sibs[sibs.length - 1].nextElementSibling !== card) sibs[sibs.length - 1].after(card);
+  };
+  const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); card.classList.remove('dragging'); saveOrder(box); render(); };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+});
+document.addEventListener('keydown', e => {
+  const h = e.target.closest && e.target.closest('[data-drag]'); if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault(); const card = h.closest('.prio'), box = card.parentElement, sibs = [...box.querySelectorAll('.prio[data-task]')], i = sibs.indexOf(card), j = e.key === 'ArrowUp' ? i - 1 : i + 1;
+  if (j < 0 || j >= sibs.length) return;
+  if (j < i) box.insertBefore(card, sibs[j]); else sibs[j].after(card);
+  saveOrder(box); render(); const n = $('[data-drag="' + card.dataset.task + '"]'); if (n) n.focus();
+});
 document.addEventListener('click', e => {
   const p = e.target.closest('[data-pick]');
   if (p) { const sh = $('#sheet'); sh.dataset[p.dataset.pick] = p.dataset.v; $$('[data-pick="' + p.dataset.pick + '"]', sh).forEach(x => x.classList.toggle('on', x === p)); haptic.tap();

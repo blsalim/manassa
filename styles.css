@@ -439,3 +439,10 @@ body.scroll-down #fab{transform:translateY(90px);opacity:0;pointer-events:none}
 @media (pointer:coarse){#sheet .chip{min-height:44px}}
 .crew-n{display:inline-flex;align-items:center;gap:4px;font-size:13px}
 .crew-dot.bad{background:var(--bad,#e5484d)}
+
+/* مخرجات اللابتوب والسحب */
+.out-row{display:flex;align-items:center;gap:8px;padding:8px 0}
+.out-row+.out-row{border-top:1px solid var(--line-soft)}
+.drag-h{background:none;border:0;cursor:grab;touch-action:none;min-width:44px;min-height:44px;margin:-12px -10px 0 0;color:var(--text3);font:500 13px var(--f-mono)}
+.prio{position:relative}
+.prio.dragging{opacity:.85;box-shadow:0 18px 40px -16px #000;transform:scale(1.02);z-index:3;transition:none}
