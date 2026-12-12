@@ -19,7 +19,9 @@ const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Dat
 const addDays = (s, n) => ymd(new Date(parseD(s).getTime() + n * DAY));
 const diffDays = (a, b) => Math.round((parseD(b) - parseD(a)) / DAY);
 const ageDays = ts => Math.floor((Date.now() - ts) / DAY);
-const fmtDate = s => parseD(s).toLocaleDateString('ar-JO-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'long' });
+const farDate = d => Math.abs(d - Date.now()) > 180 * 864e5;
+const fmtDate = s => { const d = parseD(s); return d.toLocaleDateString('ar-JO-u-nu-latn', Object.assign({ weekday: 'short', day: 'numeric', month: 'long' }, farDate(d) ? { year: 'numeric' } : {})); };
+const fmtDay = s => { const d = parseD(s); return d.toLocaleDateString('ar-JO-u-nu-latn', Object.assign({ day: 'numeric', month: 'long' }, farDate(d) ? { year: 'numeric' } : {})); };
 const hhmm = ts => { const d = new Date(ts); return z(d.getHours()) + ':' + z(d.getMinutes()); };
 const ago = ts => { const s = Math.round((Date.now() - ts) / 1000); if (s < 60) return 'قبل ' + s + ' ث'; const m = Math.round(s / 60); if (m < 60) return 'قبل ' + m + ' د'; const h = Math.round(m / 60); if (h < 24) return 'قبل ' + h + ' س'; return 'قبل ' + Math.round(h / 24) + ' يوم'; };
 const haptic = { tap: () => !quiet() && navigator.vibrate && navigator.vibrate(8), ok: () => !quiet() && navigator.vibrate && navigator.vibrate([12, 40, 18]) };
@@ -138,6 +140,8 @@ async function sendCmd(kind, agent, text, extra) {
 // ───────── الألعاب الذكية ─────────
 // المهمة المخططة لقدّام ما بتصير «حفرية» إلا بعد ما يفوت موعدها بـ 21 يوم
 const digAge = t => t.due ? Math.max(0, Math.min(ageDays(t.createdAt), diffDays(t.due, today()))) : ageDays(t.createdAt);
+const estOf = t => t.est || [0, 30, 60, 120][t.diff || 1] || 30;
+const fmtMins = m => m < 60 ? m + ' د' : (Math.round(m / 30) / 2) + ' س';
 function isDig(t) { return !t.doneAt && !t.deleted && (digAge(t) >= 21 || (t.postponed || 0) >= 3); }
 function digMult(t) { const a = digAge(t); return a >= 180 ? 3 : a >= 90 ? 2 : a >= 30 ? 1.5 : (t.postponed || 0) >= 3 ? 1.5 : 1; }
 function baseXP(t) { return (DIFF.find(d => d.v === (t.diff || 1)) || DIFF[0]).xp; }
@@ -357,6 +361,7 @@ function taskCard(t, opts) {
   const meta = [];
   if (opts.showTrack) meta.push(`<span class="chip"><i class="dot"></i>${esc(tr.name)}</span>`);
   if (t.due) meta.push(`<span class="chip">⏰ ${late ? 'فات موعدها' : esc(fmtDate(t.due))}</span>`);
+  if (t.est) meta.push(`<span class="chip">≈ ${fmtMins(t.est)}</span>`);
   if (t.who) meta.push(`<span class="chip">👤 ${esc(t.who)}</span>`);
   if (t.waitingOn) meta.push(`<span class="chip">⏳ ناطر ${esc(t.waitingOn)}</span>`);
   if (t.postponed) meta.push(`<span class="chip">↷ ${t.postponed}</span>`);
@@ -393,16 +398,18 @@ VIEWS.home = function () {
   const pushOK = LS.getItem('m.push') === '1' && 'Notification' in window && Notification.permission === 'granted';
   return `
   <div class="slate"><div class="clapmini"><b>${doy}</b></div>
-    <div class="grow"><h1>${greet} ${W('you')}</h1><div class="muted small">${esc(fmtDate(td))} · ${W('scene')} <bdi class="mono">${doy}</bdi> · ${done.length}/${Math.max(3, tt.length)}</div></div>
+    <div class="grow"><h1>${greet} ${W('you')}</h1><div class="muted small">${esc(fmtDate(td))} · <bdi class="nowrap">${done.length}/${Math.max(3, tt.length)}</bdi></div></div>
     <a class="icon-btn" href="#/inbox" aria-label="الإشعارات">${pushOK ? '🔔' : '🔕'}</a></div>
-  <div data-live="crew"><div class="row between"><div class="crewbar">${crew().map(a => avatar(a)).join('')}</div>
+  <div data-live="crew"><div class="row between">${(() => { const st = crew().map(a => agentState(a.id)), w = st.filter(x => x === 'working').length, q = st.filter(x => x === 'waiting_approval').length, f = st.filter(x => x === 'failed').length, off = st.every(x => x === 'offline');
+    const lab = off ? 'اللابتوب مش متصل' : [w && w + ' شغّال', q && q + ' ناطر ردّك', f && f + ' ما زبط'].filter(Boolean).join('، ') || 'كلهم فاضيين';
+    return `<a class="crew-pill" href="#/crew" aria-label="${W('crew')}: ${lab}" title="${lab}">${W('crew')}${off ? '<span class="faint small">· مش متصل</span>' : (w || q || f) ? [[w, 'on'], [q, 'ask'], [f, 'bad']].filter(x => x[0]).map(([n, c]) => `<span class="crew-n"><i class="crew-dot ${c}"></i>${n}</span>`).join('') : '<span class="faint small">· فاضيين</span>'}</a>`; })()}
     <div class="credit"><div class="ring-wrap" style="width:28px;height:28px"><div class="ring" style="--p:${cr.p};width:28px;--tint:var(--accent)"></div></div><span>باقي لـ 8: ${cr.txt}</span></div></div></div>
   ${activeLists().filter(l => listUrgency(l).lvl >= 1).slice(0, 2).map(l => `<a href="#/track/personal" style="text-decoration:none;display:block">${listCard(l, true)}</a>`).join('')}
   ${!pushOK && !PREVIEW ? `<div class="banner info"><span>🔔</span><span class="grow">الإشعارات مش مفعّلة على هالجهاز.</span><a class="btn sm" href="#/settings">فعّلها</a></div>` : ''}
   ${weekStrip()}
   <div class="daybar">${[0, 1, 2].map(i => `<i style="--f:${seg(i)}"></i>`).join('')}</div>
   <div class="home-cols"><div class="home-main">
-  <div class="section-h"><h2>${W('today')}</h2><span class="faint small">${st ? '🔥 ' + st + ' يوم' : ''}</span></div>
+  <div class="section-h"><h2>${W('today')}</h2><span class="faint small">${open.length ? '≈ ' + fmtMins(open.reduce((a, t) => a + estOf(t), 0)) + ' شغل' + (st ? ' · ' : '') : ''}${st ? '🔥 ' + st + ' يوم' : ''}</span></div>
   ${tt.length ? tt.map((t, i) => prioCard(t, i)).join('') : `<div class="empty">ما اخترت أولويات لليوم. اختار من المقترح تحت (3 بالكثير).</div>`}
   ${sugg.length && tt.length < 3 ? `<div class="section-h"><h3 class="muted">مقترح لليوم</h3></div>${sugg.map(t => `<div class="task" style="${tintStyle(t.track)}"><div class="grow" data-act="edit" data-id="${t.id}"><div class="tt">${esc(t.title)}</div><div class="fs">${esc(trackOf(t.track).name)}${t.due ? ' · ' + esc(fmtDate(t.due)) : ''}</div></div><button class="btn sm" data-act="pick" data-id="${t.id}">+ لليوم</button></div>`).join('')}` : ''}
   ${!openTasks().length ? `<div class="empty" style="margin-top:12px">ما في مهام لسا. اضغط <b>+</b> وزيد أول مهمة، أو ابدأ من <a href="#/digs">${W('digs')}</a>.</div>` : ''}
@@ -462,20 +469,30 @@ function trackCard(tr) {
 }
 VIEWS.track = function (id) {
   if (id === 'personal') return personalView();
+  if (!TRACKS.some(t => t.id === id)) return VIEWS.notfound();
   const tr = trackOf(id), sec = sessionStorage.getItem('m.sec.' + id) || '';
   let ts = all('tasks').filter(t => t.track === tr.id && !t.doneAt);
   if (sec) ts = ts.filter(t => t.section === sec);
   const doneN = all('tasks').filter(t => t.track === tr.id && t.doneAt).length;
   const agent = crew().find(a => a.id === tr.agent);
-  const extra = { sweets: `<a class="btn sm" href="#/numbers">📈 التقارير والأرقام</a>`, rawi: `<a class="btn sm" href="#/agent/rawi-producer">🎞 خط الإنتاج</a>`, shai: `<button class="btn sm" data-act="ideas-for" data-track="shai">✨ اطلب أفكار وتطوير</button>`, ideas: `<a class="btn sm" href="#/ideas">💡 صندوق الأفكار</a>` }[tr.id] || '';
+  const extra = { sweets: `<a class="btn sm" href="#/numbers">📈 أرقام الأسبوع</a>`, rawi: `<a class="btn sm" href="#/agent/rawi-producer">🎞 خط الإنتاج</a>`, shai: `<button class="btn sm" data-act="ideas-for" data-track="shai">✨ اطلب أفكار وتطوير</button>`, ideas: `<a class="btn sm" href="#/ideas">💡 صندوق الأفكار</a>` }[tr.id] || '';
   return `<div class="topbar"><a class="icon-btn" href="#/tracks" aria-label="رجوع">→</a><div class="grow"><div class="title">${esc(tr.name)}</div><div class="faint small">${esc(tr.region)}</div></div>${agent ? avatar(agent, 44) : ''}</div>
   <div class="row wrap" style="margin-bottom:12px">${extra}<button class="btn sm" data-act="new-task" data-track="${tr.id}">+ مهمة</button></div>
   <div class="chips" style="margin-bottom:12px"><button class="chip ${!sec ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="">الكل</button>${tr.sections.map(s => `<button class="chip ${sec === s ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div>
-  <div class="board">${STAGES.map(s => { const c = ts.filter(t => (t.stage || 'جاهز') === s); return `<div class="col"><h3><span>${s}</span><span class="mono">${c.length}</span></h3>${c.map(t => taskCard(t)).join('') || `<div class="faint tiny" style="padding:6px">فاضي</div>`}</div>`; }).join('')}</div>
-  <div class="faint small" style="margin-top:8px">✓ خلص بهالمسار: ${doneN}</div>
-  ${contentStrip(tr.id)}`;
+  ${contentStrip(tr.id)}
+  ${boardHTML(ts)}
+  <div class="faint small" style="margin-top:8px">✓ خلص بهالمسار: ${doneN}</div>`;
 };
 
+function boardHTML(ts) {
+  const byS = STAGES.map(s => [s, ts.filter(t => (t.stage || 'جاهز') === s)]);
+  if (matchMedia('(max-width:700px)').matches) {
+    const full = byS.filter(x => x[1].length), empty = byS.filter(x => !x[1].length).map(x => x[0]);
+    return (full.map(([s, c]) => `<div class="stage-h"><span>${s}</span><span class="mono faint">${c.length}</span></div>${c.map(t => taskCard(t)).join('')}`).join('') || '<div class="empty">ما في مهام مفتوحة هون. «+ مهمة» فوق.</div>')
+      + (empty.length ? `<div class="faint small" style="margin-top:6px">+ ${empty.length} مراحل فاضية: ${empty.join('، ')}</div>` : '');
+  }
+  return `<div class="board">${byS.map(([s, c]) => `<div class="col"><h3><span>${s}</span><span class="mono">${c.length}</span></h3>${c.map(t => taskCard(t)).join('') || `<div class="faint tiny" style="padding:6px">فاضي</div>`}</div>`).join('')}</div>`;
+}
 function listUrgency(l) {
   if (!l.due) return { d: null, txt: 'بدون موعد', lvl: 0 };
   const d = diffDays(today(), l.due);
@@ -855,6 +872,7 @@ VIEWS.usage = function () {
 
 
 // ───────── تقويم المحتوى (عناصر kind:'post' بالخادم الخاص، مش بالواجهة العامة) ─────────
+const PFLAG_S = { LIC: 'ترخيص', INF: 'مؤثرين', UGC: 'موافقة صور', OFFICIAL: 'شعار وطني', MOON: 'الهلال', PDPL: 'بيانات', CLAIM: 'ادعاء', CHECK: 'تحقق', GEO: 'منطقة', ETIQUETTE: 'آداب رمضان' };
 const PSTAT = ['اقتراح', 'بالتصميم', 'جاهز', 'منشور'];
 const PFLAG = { LIC: 'ترخيص العرض/التخفيض (رقم وتاريخ وسعر قبل وبعد)', INF: 'مؤثرين: موثوق وإفصاح', UGC: 'موافقة أصحاب الصور', OFFICIAL: 'شعار وطني رسمي', MOON: 'مرتبط برؤية الهلال', PDPL: 'جمع بيانات شخصية', CLAIM: 'ادعاءات بدها إثبات', CHECK: 'بدها تحقق', GEO: 'لمنطقة محددة بس (تأكد من الاستهداف)', ETIQUETTE: 'آداب رمضان: لا أكل ولا شرب نهاراً بالتصوير والنشر' };
 const posts = tr => Object.values(DB.items.tasks || {}).filter(x => x.kind === 'post' && !x.deleted && (!tr || x.track === tr)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
@@ -862,7 +880,7 @@ const postHoles = p => /\[[^\]]*\]/.test((p.caption || '') + ' ' + (p.budget || 
 const postFlags = p => (p.flags || '').split(',').map(x => x.trim()).filter(Boolean);
 function postRow(p) {
   const warn = postHoles(p) || postFlags(p).length;
-  return '<button class="post-row" data-act="post" data-id="' + p.id + '"><span class="mono small muted" dir="ltr">' + p.date.slice(5).replace('-', '/') + '</span><span class="grow ellipsis">' + (p.postType === 'إعلان' ? '<b style="color:var(--accent)">إعلان · </b>' : '') + esc(p.title) + '</span>' + (warn ? '<span class="small" style="color:var(--warn)">⚠</span>' : '') + '<span class="chip" data-st="' + esc(p.status || 'اقتراح') + '">' + esc(p.status || 'اقتراح') + '</span></button>';
+  return '<button class="post-row" data-act="post" data-id="' + p.id + '"><span class="small muted post-d">' + esc(fmtDay(p.date)) + '</span><span class="grow ellipsis">' + (p.postType === 'إعلان' ? '<b style="color:var(--accent)">إعلان · </b>' : '') + esc(p.title) + '</span>' + (warn ? '<span class="pflag" title="' + esc(postFlags(p).map(f => PFLAG[f] || f).join('، ')) + '">' + esc(postHoles(p) ? 'خانات ناقصة' : (PFLAG_S[postFlags(p)[0]] || postFlags(p)[0]) + (postFlags(p).length > 1 ? ' +' + (postFlags(p).length - 1) : '')) + '</span>' : '') + '<span class="chip" data-st="' + esc(p.status || 'اقتراح') + '">' + esc(p.status || 'اقتراح') + '</span></button>';
 }
 function contentStrip(tr) {
   const ps = posts(tr); if (!ps.length) return '';
@@ -870,6 +888,7 @@ function contentStrip(tr) {
   return '<div class="section-h"><h2>تقويم المحتوى</h2><a href="#/content/' + tr + '">الكل (' + ps.length + ')</a></div><div class="card">' + (up.slice(0, 5).map(postRow).join('') || '<div class="faint small">ما في بوستات جاية.</div>') + '</div>';
 }
 VIEWS.content = function (tr) {
+  if (!TRACKS.some(t => t.id === tr)) return VIEWS.notfound();
   const t = trackOf(tr), ps = posts(tr), td = today(), up = ps.filter(p => p.date >= td), past = ps.filter(p => p.date < td);
   const by = {}; up.forEach(p => (by[p.phase || 'بدون مرحلة'] = by[p.phase || 'بدون مرحلة'] || []).push(p));
   const done = ps.filter(p => p.status === 'منشور').length, holes = ps.filter(p => postHoles(p) && p.status !== 'منشور').length;
@@ -930,18 +949,19 @@ function taskSheet(t, preset) {
   <div class="field"><span>القسم</span><select class="input" id="f-sec"><option value="">—</option>${tr.sections.map(s => `<option ${t.section === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
   <div class="row" style="gap:10px"><label class="field grow"><span>المرحلة</span><select class="input" id="f-stage">${STAGES.map(s => `<option ${t.stage === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
     <label class="field grow"><span>الموعد</span><input class="input" type="date" id="f-due" value="${t.due || ''}"></label></div>
+  <div class="field"><span>كم بدها وقت تقريباً؟</span><div class="chips" style="flex-wrap:wrap">${[15, 30, 60, 120, 180].map(m => `<button class="chip ${(t.est || 0) === m ? 'on' : ''}" data-pick="est" data-v="${m}">${fmtMins(m)}</button>`).join('')}</div></div>
   <div class="field"><span>الصعوبة</span><div class="chips">${DIFF.map(d => `<button class="chip ${d.v === (t.diff || 1) ? 'on' : ''}" data-pick="diff" data-v="${d.v}">${d.n} · ${d.xp}</button>`).join('')}</div></div>
   <div class="row" style="gap:10px"><label class="field grow"><span>مين ماسكها؟</span><input class="input" id="f-who" list="team-l" value="${esc(t.who || '')}" placeholder="إنت"><datalist id="team-l">${team.map(n => `<option>${esc(n)}</option>`).join('')}</datalist></label>
     <label class="field grow"><span>ناطر مين؟</span><input class="input" id="f-wait" value="${esc(t.waitingOn || '')}"></label></div>
   <label class="field"><span>ملاحظات</span><textarea class="input" id="f-notes">${esc(t.notes || '')}</textarea></label>
   <div class="row wrap"><button class="btn primary grow" data-act="save-task" data-id="${t.id || ''}">حفظ</button>
     ${!isNew ? `<button class="btn" data-act="today-toggle" data-id="${t.id}">${t.today === today() ? '− من اليوم' : '+ لليوم'}</button><button class="btn" data-act="delegate" data-id="${t.id}">🤖 لموظف</button><button class="btn ok" data-act="done" data-id="${t.id}">✓</button><button class="btn ghost bad" data-act="del-task" data-id="${t.id}">أرشفة</button>` : ''}</div>`);
-  const sh = $('#sheet'); sh.dataset.track = t.track; sh.dataset.diff = t.diff || 1; sh._preset = isNew ? Object.assign({}, preset || {}) : null;
+  const sh = $('#sheet'); sh.dataset.track = t.track; sh.dataset.diff = t.diff || 1; sh._preset = isNew ? Object.assign({}, preset || {}) : null; sh.dataset.est = t.est || '';
 }
 function readTaskSheet(t) {
   const sh = $('#sheet');
   t.title = $('#f-title').value.trim(); t.firstStep = $('#f-first').value.trim(); t.track = sh.dataset.track; t.section = $('#f-sec').value;
-  t.stage = $('#f-stage').value; t.due = $('#f-due').value; t.diff = +sh.dataset.diff; t.who = $('#f-who').value.trim(); t.waitingOn = $('#f-wait').value.trim(); t.notes = $('#f-notes').value.trim();
+  t.stage = $('#f-stage').value; t.due = $('#f-due').value; t.diff = +sh.dataset.diff; t.who = $('#f-who').value.trim(); t.waitingOn = $('#f-wait').value.trim(); t.notes = $('#f-notes').value.trim(); if (+sh.dataset.est) t.est = +sh.dataset.est;
   return t;
 }
 function postponeSheet(t) {

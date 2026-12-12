@@ -426,3 +426,16 @@ body.is-preview #toast{top:calc(env(safe-area-inset-top) + 44px)}
 #fab{transition:transform var(--d-fast,.18s) ease,opacity var(--d-fast,.18s) ease}
 body.scroll-down #fab{transform:translateY(90px);opacity:0;pointer-events:none}
 .credit span{white-space:nowrap}
+
+/* الجولة ٢ */
+.nowrap{white-space:nowrap}
+.post-d{flex:none;min-width:84px}
+.pflag{flex:none;font-size:12px;padding:2px 8px;border-radius:8px;color:var(--warn);border:1px solid color-mix(in oklab,var(--warn) 40%,transparent);background:color-mix(in oklab,var(--warn) 10%,transparent)}
+.stage-h{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 6px;font-weight:600;color:var(--text2);font-size:14px}
+.crew-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);color:var(--text1);text-decoration:none;font-size:14px}
+.crew-dot{width:9px;height:9px;border-radius:50%;background:var(--text3,#666)}
+.crew-dot.on{background:var(--ok)}.crew-dot.ask{background:var(--accent)}.crew-dot.off{background:var(--line)}
+.section-h a{min-height:44px;display:inline-flex;align-items:center;padding:0 8px}
+@media (pointer:coarse){#sheet .chip{min-height:44px}}
+.crew-n{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.crew-dot.bad{background:var(--bad,#e5484d)}
