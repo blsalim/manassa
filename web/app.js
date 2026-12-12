@@ -226,7 +226,8 @@ function applyTheme() {
 
 // ───────── التوجيه والعرض ─────────
 const TABS = [['home', '🎬'], ['tracks', '🗂'], ['crew', '👥'], ['seasons', '🪐'], ['ideas', '💡']];
-function route() { const h = (location.hash || '#/home').slice(2).split('/'); return { name: h[0] || 'home', arg: decodeURIComponent(h[1] || '') }; }
+const ALIAS = { week: 'review', weekly: 'review', reports: 'numbers', excavations: 'digs', credit: 'usage', employees: 'crew', settings2: 'settings' };
+function route() { const h = (location.hash || '#/home').slice(2).split('/'); const n = h[0] || 'home'; return { name: ALIAS[n] || n, arg: decodeURIComponent(h[1] || '') }; }
 function renderTabs() {
   const r = route().name, waiting = crew().filter(a => agentState(a.id) === 'waiting_approval').length;
   const on = n => n === r || (n === 'tracks' && r === 'track') || (n === 'crew' && (r === 'agent' || r === 'run'));
@@ -237,7 +238,7 @@ let lastRoute = '';
 function render() {
   if (!TOKEN && !LOCAL_TOKENLESS()) { $('#main').innerHTML = viewPair(); $('#tabs').innerHTML = ''; $('#fab').classList.add('hide'); startPairPoll(); return; }
   $('#fab').classList.remove('hide');
-  const r = route(), fn = VIEWS[r.name] || VIEWS.home;
+  const r = route(), fn = VIEWS[r.name] || VIEWS.notfound;
   const key = r.name + '/' + r.arg;
   const main = $('#main');
   main.innerHTML = fn(r.arg);
@@ -318,12 +319,12 @@ VIEWS.home = function () {
   ${!pushOK ? `<div class="banner info"><span>🔔</span><span class="grow">الإشعارات مش مفعّلة على هالجهاز.</span><a class="btn sm" href="#/settings">فعّلها</a></div>` : ''}
   ${weekStrip()}
   <div class="daybar">${[0, 1, 2].map(i => `<i style="--f:${seg(i)}"></i>`).join('')}</div>
-  ${timeline()}
   <div class="section-h"><h2>${W('today')}</h2><span class="faint small">${st ? '🔥 ' + st + ' يوم' : ''}</span></div>
   ${tt.length ? tt.map((t, i) => prioCard(t, i)).join('') : `<div class="empty">ما اخترت أولويات لليوم. اختار من المقترح تحت (3 بالكثير).</div>`}
   ${sugg.length && tt.length < 3 ? `<div class="section-h"><h3 class="muted">مقترح لليوم</h3></div>${sugg.map(t => `<div class="task" style="${tintStyle(t.track)}"><div class="grow" data-act="edit" data-id="${t.id}"><div class="tt">${esc(t.title)}</div><div class="fs">${esc(trackOf(t.track).name)}${t.due ? ' · ' + esc(fmtDate(t.due)) : ''}</div></div><button class="btn sm" data-act="pick" data-id="${t.id}">+ لليوم</button></div>`).join('')}` : ''}
   ${!openTasks().length ? `<div class="empty" style="margin-top:12px">ما في مهام لسا. اضغط <b>+</b> وزيد أول مهمة، أو ابدأ من <a href="#/digs">${W('digs')}</a>.</div>` : ''}
   <div data-live="waiting">${waiting.length ? `<div class="section-h"><h2>ناطر ردّك</h2></div>${waiting.map(r => `<a class="agent" href="#/agent/${r.agent}" style="${tintStyle((crew().find(a => a.id === r.agent) || {}).track)};border-color:var(--accent)"><div class="row"><b class="grow">${esc((crew().find(a => a.id === r.agent) || {}).name || r.agent)}</b><span class="state-chip" data-s="waiting_approval"><i></i>ناطر موافقتك</span></div><div class="now">${esc(r.blockReason || r.now || r.title)}</div></a>`).join('')}` : ''}</div>
+  ${timeline()}
   <div class="grid-2">
   ${heavy ? `<div><div class="section-h"><h2>${W('heavy')}</h2><span class="faint small">5 دقايق بس</span></div>
     <div class="prio" style="${tintStyle(heavy.track)}"><div class="tt">${esc(heavy.title)}</div><div class="fs">${heavy.firstStep ? 'أول خطوة: <b>' + esc(heavy.firstStep) + '</b>' : 'اكتب أول خطوة صغيرة'} · تأجلت ${heavy.postponed || 0} مرة</div>
@@ -426,7 +427,7 @@ VIEWS.crew = function () {
   ${crew().map(a => { const s = agentState(a.id), info = AG.agents[a.id] || {}, run = AG.runs.filter(r => r.agent === a.id).slice(-1)[0];
     return `<a class="agent press" href="#/agent/${a.id}" style="${tintStyle(a.track)}"><div class="row">${avatar(a).replace('<a ', '<span ').replace('</a>', '</span>')}
       <div class="grow"><b>${esc(a.name)}</b><div class="faint small">${esc(a.role || '')}</div></div>
-      <div style="text-align:left"><span class="state-chip" data-s="${s}"><i></i>${STATE_NAME[s]}</span>${s === 'working' ? `<div style="margin-top:6px">${vu()}</div>` : ''}</div></div>
+      <div style="text-align:left">${s === 'offline' ? '' : `<span class="state-chip" data-s="${s}"><i></i>${STATE_NAME[s]}</span>`}${s === 'working' ? `<div style="margin-top:6px">${vu()}</div>` : ''}</div></div>
       <div class="now">${esc(s === 'working' || s === 'waiting_approval' ? (info.now || (run && run.now) || '') : run ? 'آخر شغل: ' + run.title + ' · ' + ago(run.endedAt || run.startedAt || Date.now()) : 'ما اشتغل لسا. كلّفه بشي.')}</div></a>`; }).join('')}
   <div class="agent" style="--tint:var(--accent)"><div class="row"><span class="av" data-s="${on ? 'working' : 'offline'}" style="--tint:var(--accent)">🛰</span><div class="grow"><b>المراقب</b><div class="faint small">إشعارات الصبح والليل والمواسم</div></div></div>
     <div class="now">${nextNotifText()}</div></div></div>`;
@@ -619,7 +620,7 @@ VIEWS.numbers = function () {
   ${ns.map(n => { const p = prevOf(n); return `<div class="card" style="margin-bottom:10px;--tint:${trackOf('sweets').color}"><div class="row between"><b>${esc(n.label || n.period)}</b><span class="faint small">${esc(n.period)} · ${esc(n.date)}</span></div>
     <div class="bento" style="grid-template-columns:repeat(auto-fill,minmax(100px,1fr));margin-top:10px;gap:8px">${F.filter(([k]) => n[k] !== '' && n[k] != null).map(([k, l]) => `<div><div class="faint tiny">${l}</div><b class="mono">${Number(n[k]).toLocaleString('en')}</b> ${p ? delta(+n[k], p[k]) : ''}</div>`).join('')}</div>
     ${n.note ? `<div class="small muted" style="margin-top:8px">${esc(n.note)}</div>` : ''}${(n.files || []).map(f => `<a class="chip" style="margin-top:8px" href="${esc(f.url)}" target="_blank" rel="noopener">📎 ${esc(f.name)}</a>`).join('')}
-    <button class="btn sm" style="margin-top:10px" data-act="analyze" data-id="${n.id}">📊 خلّي المحلّل يلخّصها</button></div>`; }).join('') || '<div class="empty">ما في أرقام لسا.</div>'}`;
+    <button class="btn sm" style="margin-top:10px" data-act="analyze" data-id="${n.id}">📊 خلّي المحلّل يلخّصها</button></div>`; }).join('') || '<div class="empty">ما في أرقام لسا. سجّل أرقام آخر أسبوع، والمقارنة بتطلع من ثاني مرة.<div style="margin-top:12px"><button class="btn primary" data-act="new-number">+ سجّل أول أرقام</button></div></div>'}`;
 };
 
 VIEWS.inbox = function () {
@@ -630,6 +631,7 @@ VIEWS.inbox = function () {
   ${list.map(i => `<a class="agent" href="${esc(i.url || '#/home')}" style="${i.read ? '' : 'border-color:var(--accent)'}"><div class="row"><b class="grow">${esc(i.title)}</b><span class="faint tiny">${ago(i.at)}</span></div><div class="now" style="white-space:pre-wrap">${esc(i.body)}</div></a>`).join('') || '<div class="empty">ما في إشعارات لسا.</div>'}`;
 };
 
+VIEWS.notfound = function () { return `<div class="empty" style="margin-top:40px"><div style="font-size:32px">🎞</div><b>هالصفحة مش موجودة</b><div class="muted small" style="margin:8px 0 16px">يمكن الرابط قديم.</div><a class="btn primary" href="#/home">ارجع للاستوديو</a> <a class="btn" href="#/more">كل الأقسام</a></div>`; };
 VIEWS.more = function () {
   const items = [['review', '🗓', 'المراجعة الأسبوعية'], ['digs', '⛏', W('digs')], ['stats', '📊', W('stats')], ['usage', '⚡', 'استهلاك الرصيد'], ['numbers', '📈', 'تقارير ركن الحلويات'], ['inbox', '🔔', W('inbox')], ['settings', '⚙', W('settings')]];
   return `<div class="topbar"><div class="title grow">${W('more')}</div></div><div class="tgrid">${items.map(([h, i, n]) => `<a class="tcard press" href="#/${h}" style="--tint:var(--accent)"><h2>${i} ${esc(n)}</h2></a>`).join('')}

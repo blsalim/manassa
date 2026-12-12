@@ -281,7 +281,7 @@ async function startRun(agent, prompt, opts) {
     const ins = settings().notif.instant;
     if (ins && ins.on && run.state !== 'stopped') {
       const T = { done: `✔ ${agent.name} خلّص`, waiting_approval: `؟ ${agent.name} ناطر موافقتك`, failed: `⚠ ${agent.name}: ما زبط` }[run.state];
-      if (T) notify(T, run.state === 'waiting_approval' ? run.blockReason : run.title + (run.result ? '\n' + run.result.slice(0, 140) : ''), './#/agent/' + agent.id, 'run-' + id).catch(() => {});
+      if (T) notify(T, run.state === 'waiting_approval' ? run.blockReason : run.state === 'failed' ? run.title + '\nالسبب: ' + (run.error || 'غير معروف') + '\nافتح السجل وجرّب مرة ثانية.' : run.title + (run.result ? '\n' + run.result.slice(0, 140) : ''), './#/agent/' + agent.id, 'run-' + id).catch(() => {});
     }
     pump();
   });
