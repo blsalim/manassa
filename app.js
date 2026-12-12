@@ -403,7 +403,7 @@ VIEWS.home = function () {
   return `
   <div class="slate"><div class="clapmini"><b>${doy}</b></div>
     <div class="grow"><h1>${greet} ${W('you')}</h1><div class="muted small">${esc(fmtDate(td))} · <bdi class="nowrap">${done.length}/${Math.max(3, tt.length)}</bdi></div></div>
-    <a class="icon-btn" href="#/inbox" aria-label="الإشعارات">${pushOK ? '🔔' : '🔕'}</a></div>
+    <button class="icon-btn" data-act="search" aria-label="بحث (Ctrl+K)" title="بحث (Ctrl+K)">🔍</button><a class="icon-btn" href="#/inbox" aria-label="الإشعارات">${pushOK ? '🔔' : '🔕'}</a></div>
   <div data-live="crew"><div class="row between">${(() => { const st = crew().map(a => agentState(a.id)), w = st.filter(x => x === 'working').length, q = st.filter(x => x === 'waiting_approval').length, f = st.filter(x => x === 'failed').length, off = st.every(x => x === 'offline');
     const lab = off ? 'اللابتوب مش متصل' : [w && w + ' شغّال', q && q + ' ناطر ردّك', f && f + ' ما زبط'].filter(Boolean).join('، ') || 'كلهم فاضيين';
     return `<a class="crew-pill" href="#/crew" aria-label="${W('crew')}: ${lab}" title="${lab}">${W('crew')}${off ? '<span class="faint small">· مش متصل</span>' : (w || q || f) ? [[w, 'on'], [q, 'ask'], [f, 'bad']].filter(x => x[0]).map(([n, c]) => `<span class="crew-n"><i class="crew-dot ${c}"></i>${n}</span>`).join('') : '<span class="faint small">· فاضيين</span>'}</a>`; })()}
@@ -467,7 +467,7 @@ function trackCard(tr) {
     <div class="top"><div class="grow"><h2>${esc(tr.name)}</h2><div class="faint small">${esc(tr.region)}</div>
       <div class="lvl" style="margin-top:8px" data-xp-target="${tr.id}">⌁ ${esc(lv.name)} · ${trackXP(tr.id)} نقطة</div><div class="xpbar"><i style="--f:${lv.f}"></i></div></div>
       <div class="ring-wrap"><div class="ring" style="--p:${p}"></div><b>${p}%</b></div></div>
-    <div class="small muted" style="margin-top:10px">${open.length ? open.length + ' مهمة مفتوحة' : 'ابدأ بأول خطوة'}${top ? ' · ' + esc(top.title) + ' (' + esc(top.stage) + ')' : ''}</div>
+    <div class="small muted" style="margin-top:10px">${open.length ? open.length + ' مهمة مفتوحة' : '<span class="chip" style="min-height:28px">+ أول مهمة</span>'}${top ? ' · ' + esc(top.title) + ' (' + esc(top.stage) + ')' : ''}</div>
     ${top ? `<div class="mini-stages">${STAGES.map((s, i) => `<i class="${i <= STAGES.indexOf(top.stage) ? 'on' : ''}"></i>`).join('')}</div>` : ''}
     <div class="row small faint" style="margin-top:10px;gap:14px">${next ? `<span>⏰ أقرب موعد: ${esc(fmtDate(next.due))}</span>` : ''}${late ? `<span><i class="redot"></i> ${late} فات موعدها</span>` : ''}</div></a>`;
 }
@@ -485,7 +485,7 @@ VIEWS.track = function (id) {
   <div class="chips" style="margin-bottom:12px"><button class="chip ${!sec ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="">الكل</button>${tr.sections.map(s => `<button class="chip ${sec === s ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   ${contentStrip(tr.id)}
   ${outputsCard(tr.id)}
-  ${boardHTML(ts)}
+  ${boardHTML(ts, tr.id)}
   <div class="faint small" style="margin-top:8px">✓ خلص بهالمسار: ${doneN}</div>`;
 };
 
@@ -495,8 +495,9 @@ function outputsCard(tr) {
   const os = outputs(tr); if (!os.length) return '';
   return '<div class="section-h"><h2>💻 على اللابتوب</h2><span class="faint small">ما بينرفعوا</span></div><div class="card">' + os.map(o => `<div class="out-row"><div class="grow"><b>${esc(o.title)}</b><div class="faint small">${o.files} ملف · آخر تعديل ${ago(o.at)}${o.entry ? ' · ' + esc(o.entry) : ''}</div></div><button class="btn sm" data-act="out-open" data-id="${o.id}">افتح</button><button class="btn sm ghost" data-act="out-copy" data-id="${o.id}">نسخ المسار</button></div>`).join('') + '</div>';
 }
-function boardHTML(ts) {
+function boardHTML(ts, trId) {
   const byS = STAGES.map(s => [s, ts.filter(t => (t.stage || 'جاهز') === s)]);
+  if (!ts.length) return `<div class="empty"><b>ما في مهام مفتوحة هون</b><div class="row" style="justify-content:center;gap:8px;margin-top:12px"><button class="btn primary" data-act="new-task" data-track="${trId || 'general'}">+ أول مهمة</button><a class="btn" href="#/ideas">💡 حوّل فكرة</a></div></div>`;
   if (matchMedia('(max-width:700px)').matches) {
     const full = byS.filter(x => x[1].length), empty = byS.filter(x => !x[1].length).map(x => x[0]);
     return (full.map(([s, c]) => `<div class="stage-h"><span>${s}</span><span class="mono faint">${c.length}</span></div>${c.map(t => taskCard(t)).join('')}`).join('') || '<div class="empty">ما في مهام مفتوحة هون. «+ مهمة» فوق.</div>')
@@ -681,19 +682,21 @@ function relic(t, layer) {
     <div class="tt" style="font-weight:600;margin:4px 0">${esc(t.title)}</div>
     <div class="small muted">أول خطوة: ${esc(t.firstStep || 'اكتبها بالتعديل')}</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn sm primary" data-act="five" data-id="${t.id}">ابدأ 5 دقايق</button><button class="btn sm ok" data-act="done" data-id="${t.id}">✓ طلّعتها</button><button class="btn sm ghost" data-act="edit" data-id="${t.id}">قسّمها</button></div>
-    ${opened || layer < 2 ? '' : `<canvas data-dust="${t.id}" aria-label="امسح الغبار"></canvas>`}</div>`;
+    ${opened || layer < 2 ? '' : `<canvas data-dust="${t.id}" tabindex="0" role="button" aria-label="اكشف أول خطوة"></canvas>`}</div>`;
 }
 function bindDust() {
   $$('canvas[data-dust]').forEach(cv => {
     const r = cv.getBoundingClientRect(); cv.width = r.width; cv.height = r.height;
     const c = cv.getContext('2d'); c.fillStyle = '#8a7350'; c.globalAlpha = .96; c.fillRect(0, 0, cv.width, cv.height);
-    c.globalAlpha = 1; c.fillStyle = '#d9c39b'; c.font = '600 15px Plex, sans-serif'; c.textAlign = 'center'; c.fillText('امسح الغبار بإصبعك ⛏ (أو اضغط مطوّل)', cv.width / 2, cv.height / 2);
+    c.globalAlpha = 1; c.fillStyle = '#d9c39b'; c.font = '600 15px Plex, sans-serif'; c.textAlign = 'center'; c.fillText('اضغط لتكشفها ⛏ (أو امسح الغبار)', cv.width / 2, cv.height / 2);
     c.globalCompositeOperation = 'destination-out'; let n = 0, down = false, pressT;
     const reveal = () => { sessionStorage.setItem('m.dust.' + cv.dataset.dust, '1'); cv.style.transition = 'opacity .4s'; cv.style.opacity = 0; setTimeout(() => cv.remove(), 400); haptic.tap(); };
-    cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); pressT = setTimeout(reveal, 700); });
-    cv.addEventListener('pointerup', () => { down = false; clearTimeout(pressT); });
+    let moved = 0, t0 = 0;
+    cv.addEventListener('pointerdown', e => { down = true; moved = 0; t0 = Date.now(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} pressT = setTimeout(reveal, 700); });
+    cv.addEventListener('pointerup', () => { down = false; clearTimeout(pressT); if (moved < 3 && Date.now() - t0 < 400) reveal(); });
+    cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reveal(); } });
     cv.addEventListener('pointermove', e => {
-      if (!down) return; clearTimeout(pressT);
+      if (!down) return; clearTimeout(pressT); moved++;
       const b = cv.getBoundingClientRect(); c.beginPath(); c.arc(e.clientX - b.left, e.clientY - b.top, 24, 0, 7); c.fill();
       if (++n % 12 === 0) { const d = c.getImageData(0, 0, cv.width, cv.height).data; let cl = 0, tot = 0; for (let i = 3; i < d.length; i += 160) { tot++; if (d[i] < 40) cl++; } if (cl / tot > .5) reveal(); }
     });
@@ -765,19 +768,19 @@ VIEWS.settings = function () {
     ${row('morning', 'بداية اليوم')}${row('evening', 'شو ضل وشو المهم')}${row('night', 'إنهاء اليوم وتجهيز بكرا')}${row('weekly', 'كل خميس: المراجعة الأسبوعية')}${row('monthly', 'أول كل شهر: المواسم')}
     <label class="row" style="padding-top:8px"><input type="checkbox" data-act="notif-on" data-k="instant" ${n.instant.on ? 'checked' : ''}> فوري: موظف خلّص أو ناطر موافقتك</label>
     <div class="faint tiny">التوقيتات بتسري فوراً. اللي بيرسل الإشعارات هو المراقب على اللابتوب.</div></div>
-  <div class="card stack" style="margin-top:12px"><h2>🎨 الشكل</h2>
+  <details class="card stack set-sec" style="margin-top:12px"><summary><h2>🎨 الشكل</h2></summary>
     <div class="chips">${Object.entries(THEMES).map(([k, t]) => `<button class="chip ${s.theme === k ? 'on' : ''}" data-act="theme" data-theme="${k}">${esc(t.name)}</button>`).join('')}</div>
     <label class="row"><input type="checkbox" data-act="toggle" data-k="quiet" ${s.quiet ? 'checked' : ''}> وضع هادئ (بدون حركة وصوت واهتزاز)</label>
-    <label class="row"><input type="checkbox" data-act="toggle" data-k="sound" ${s.sound ? 'checked' : ''}> أصوات خفيفة</label></div>
-  <div class="card stack" style="margin-top:12px"><h2>👥 الطاقم</h2>
+    <label class="row"><input type="checkbox" data-act="toggle" data-k="sound" ${s.sound ? 'checked' : ''}> أصوات خفيفة</label></details>
+  <details class="card stack set-sec" style="margin-top:12px"><summary><h2>👥 الطاقم</h2></summary>
     <label class="row"><input type="checkbox" data-act="toggle" data-k="workerPaused" ${s.workerPaused ? 'checked' : ''}> وقّف الطاقم مؤقتاً (ما بيستلموا أوامر جديدة)</label>
     <label class="field"><span>سقف التشغيلات باليوم</span><input class="input" type="number" min="1" max="200" value="${s.dailyRunCap}" data-act="cap"></label>
-    <label class="field"><span>أسماء فريق ركن الحلويات (مفصولة بفاصلة)</span><input class="input" value="${esc((s.team || []).join('، '))}" data-act="team"></label></div>
+    <label class="field"><span>أسماء فريق ركن الحلويات (مفصولة بفاصلة)</span><input class="input" value="${esc((s.team || []).join('، '))}" data-act="team"></label></details>
   <a class="card row press" href="#/health" style="margin-top:12px;text-decoration:none;color:inherit"><span class="hico">${svgOf('gear')}</span><b class="grow">صحة النظام</b><span class="faint small">العامل، Claude، المزامنة، الدرايف</span></a>
   <details class="card sfold" style="margin-top:12px"><summary><b>📲 كيف تثبّتها على الآيفون</b></summary><ol class="small" style="line-height:1.9;padding-inline-start:20px;margin:8px 0 0"><li>افتح الرابط بـ <b>Safari</b>.</li><li>زر المشاركة (المربع مع السهم) ← «إضافة إلى الشاشة الرئيسية» ← إضافة.</li><li>افتح المنصة <b>من الأيقونة</b> مش من Safari، واربطها بالرمز من جوّا (الأيقونة إلها تخزين منفصل عن Safari).</li><li>الإعدادات ← الإشعارات ← «فعّل» ووافق. بدها iOS 16.4 أو أحدث، وبتشتغل بس من الأيقونة.</li><li>جرّب «جرّب إشعار». إذا ما وصل: إعدادات الآيفون ← الإشعارات ← المنصة ← اسمح.</li></ol></details>
-  <div class="card stack" style="margin-top:12px"><h2>📱 الأجهزة</h2><div data-live="pairs" id="pairs-box"><div class="skel"></div></div>
+  <details class="card stack set-sec" style="margin-top:12px"><summary><h2>📱 الأجهزة</h2></summary><div data-live="pairs" id="pairs-box"><div class="skel"></div></div>
     <button class="btn sm" data-act="install">📲 ثبّت المنصة على هالجهاز</button>
-    <button class="btn sm bad" data-act="unpair">افصل هالجهاز</button></div>
+    <button class="btn sm bad" data-act="unpair">افصل هالجهاز</button></details>
   <div class="card small muted" style="margin-top:12px">${PREVIEW ? 'المزامنة: غير متاحة بالمعاينة' : `المزامنة: ${DB.lastSync ? ago(DB.lastSync) : 'لسا'} · بانتظار الإرسال: ${Object.keys(DB.pending).length}`} · <button class="link" data-act="sync-now">زامن الآن</button><br>النسخة ${CFG.VERSION || ''}</div>`;
 };
 async function loadPairs() {
@@ -839,22 +842,30 @@ VIEWS.review = function () {
   const ts = all('tasks'), seasons = upcomingSeasons().filter(s => s.d <= addDays(td, 42)).sort((a, b) => isRunning(a) - isRunning(b));
   const bad = (AG.runs || []).filter(r => (r.startedAt || 0) >= from && ['failed', 'stopped', 'waiting_approval', 'blocked'].includes(r.state));
   const digs = openTasks().filter(isDig);
-  const step = (n, title, body) => '<div class="card rv"><div class="row"><span class="rv-n">' + n + '</span><h2 class="grow">' + title + '</h2></div>' + body + '</div>';
-  const trRows = TRACKS.map(tr => { const mine = ts.filter(t => t.track === tr.id), done = mine.filter(t => t.doneAt && t.doneAt >= from).length, late = mine.filter(t => !t.doneAt && t.due && t.due < td).length, open = mine.filter(t => !t.doneAt).length;
-    return (done || late || open) ? '<a class="rv-tr" href="#/track/' + tr.id + '" style="--tint:' + tr.color + '"><i class="dot"></i><span class="grow ellipsis">' + esc(tr.name) + '</span><span class="chip">✓ ' + done + '</span>' + (late ? '<span class="chip" style="color:var(--warn)">⚠ ' + late + '</span>' : '') + '<span class="faint small">' + open + ' مفتوحة</span></a>' : ''; }).join('');
-  return '<div class="topbar"><a class="icon-btn" href="#/more" aria-label="رجوع">→</a><div class="title grow">المراجعة الأسبوعية</div></div>'
+  const S5 = [], step = (n, title, body) => { S5.push('<div class="card rv"><div class="row"><span class="rv-n">' + n + '</span><h2 class="grow">' + title + '</h2></div>' + body + '</div>'); return '\u0001' + (n - 1) + '\u0001'; };
+  const trRows = TRACKS.map(tr => { const mine = ts.filter(t => t.track === tr.id), done = mine.filter(t => t.doneAt && t.doneAt >= from).length, lateL = mine.filter(t => !t.doneAt && t.due && t.due < td).sort((a, b) => a.due.localeCompare(b.due)), open = mine.filter(t => !t.doneAt).length;
+    if (!done && !open) return ''; const p = done + open ? done / (done + open) : 0, old = lateL[0];
+    return '<a class="rv-tr2" href="#/track/' + tr.id + '" style="--tint:' + tr.color + '"><div class="row"><i class="dot"></i><b class="grow ellipsis">' + esc(tr.name) + '</b><span class="faint small">خلص ' + done + ' · مفتوح ' + open + '</span></div><div class="xpbar"><i style="--f:' + p.toFixed(2) + '"></i></div>' + (old ? '<div class="small" style="color:var(--warn)">أقدم متأخرة: ' + esc(old.title) + ' (' + diffDays(old.due, td) + ' يوم)</div>' : '') + '</a>'; }).join('');
+  const html = '<div class="topbar"><a class="icon-btn" href="#/more" aria-label="رجوع">→</a><div class="title grow">المراجعة الأسبوعية</div></div>'
   + '<p class="muted small">10 دقايق بس. ' + (nextWeek ? 'بتخطّط للأسبوع الجاي (من ' + esc(fmtDate(key)) + ').' : 'بتخطّط لهالأسبوع.') + (w.reviewedAt ? ' آخر مراجعة ' + ago(w.reviewedAt) + '.' : '') + '</p>'
-  + summaryCard()
+  + '\u0002' + summaryCard() + '\u0002'
   + step(1, 'فضّي الصندوق', '<div class="row wrap"><a class="btn sm" href="#/ideas">💡 ' + newIdeas + ' فكرة ناطرة فرز</a><a class="btn sm" href="#/inbox">🔔 ' + unread + ' إشعار</a>' + (digs.length ? '<a class="btn sm" href="#/digs">⛏ ' + digs.length + ' مدفونة</a>' : '') + '</div>')
   + step(2, 'كل مسار: شو خلص وشو تأخّر', trRows || '<div class="faint small">ما في مهام لسا.</div>')
   + step(3, 'المواسم بالـ 6 أسابيع الجاية', seasons.length ? seasons.slice(0, 8).map(s => { const days = diffDays(td, s.d), lead = (window.OCC_LEAD || {})[s.s] || 0; return '<div class="rv-se"><span class="grow">' + esc(s.n) + '</span><span class="faint small">' + (days <= 0 ? '' : esc(fmtDate(s.d))) + ' · ' + (days <= 0 ? 'شغّال هلأ' : 'بعد ' + days + ' يوم') + (lead && days <= lead ? ' · <b style="color:var(--accent)">وقت التجهيز</b>' : '') + '</span></div>'; }).join('') + '<a class="small" href="#/seasons">كل المواسم</a>' : '<div class="faint small">ما في مواسم قريبة. وقت حلو للحفريات.</div>')
   + step(4, 'الطاقم: شو علِق هالأسبوع', bad.length ? bad.map(r => '<a class="rv-tr" href="#/run/' + r.id + '"><span class="state-chip" data-s="' + r.state + '"><i></i>' + (STATE_NAME[r.state] || r.state) + '</span><span class="grow ellipsis">' + esc(r.title) + '</span></a>').join('') : '<div class="faint small">ولا تشغيل علِق ✓</div>')
   + step(5, '3 أولويات للأسبوع', pri.map((p, i) => '<input class="input" id="wk-p' + i + '" placeholder="أولوية ' + (i + 1) + '" value="' + esc(p) + '" style="margin-top:8px">').join('') + '<button class="btn primary" style="margin-top:12px;width:100%" data-act="week-save">✓ احفظ وخلّص المراجعة</button>');
+  return rvStepper(html, S5);
 };
+function rvStepper(html, S5) {
+  const n = S5.length, cur = Math.min(n - 1, +(sessionStorage.getItem('m.rvstep') || 0));
+  const nav = '<div class="rv-nav"><div class="rv-dots" aria-label="خطوة ' + (cur + 1) + ' من ' + n + '">' + S5.map((_, i) => '<button class="' + (i === cur ? 'on' : i < cur ? 'done' : '') + '" data-act="rv-step" data-i="' + i + '" aria-label="خطوة ' + (i + 1) + '"></button>').join('') + '<span class="faint small">' + (cur + 1) + '/' + n + '</span></div>'
+    + '<div class="row" style="gap:8px">' + (cur ? '<button class="btn" data-act="rv-step" data-i="' + (cur - 1) + '">السابق</button>' : '') + (cur < n - 1 ? '<button class="btn primary grow" data-act="rv-step" data-i="' + (cur + 1) + '">التالي</button>' : '') + '</div></div>';
+  return html.replace(/\u0002([\s\S]*?)\u0002/, (m, x) => cur ? '' : x).replace(/\u0001(\d+)\u0001/g, (m, i) => +i === cur ? S5[+i] + nav : '');
+}
 function saveWeek() {
   const pri = [0, 1, 2].map(i => ($('#wk-p' + i) || {}).value || '').map(s => s.trim());
   if (!pri.some(Boolean)) { toast('اكتب أولوية وحدة عالأقل'); return; }
-  setS({ week: { key: planKey(), pri, reviewedAt: Date.now() } });
+  setS({ week: { key: planKey(), pri, reviewedAt: Date.now() } }); sessionStorage.removeItem('m.rvstep');
   haptic.ok(); toast('انحفظت المراجعة ✓ الأولويات بتطلع عالرئيسية'); location.hash = '#/home';
 }
 
@@ -1100,6 +1111,9 @@ function searchAll(q) {
   all('inbox').filter(i => hit(i.title, i.body)).slice(0, 5).forEach(i => out.push({ k: 'إشعار', t: i.title, go: i.url || '#/inbox' }));
   return out.slice(0, 40);
 }
+function keysSheet() {
+  sheet('<h2>اختصارات الكيبورد</h2><div class="keys">' + [['Ctrl K أو /', 'بحث وتنقّل لأي مكان'], ['N', 'مهمة جديدة'], ['J / K', 'المهمة الجاية / اللي قبل'], ['Enter', 'خلصت (للمهمة المحددة)'], ['X', 'أجّل (للمهمة المحددة)'], ['↑ / ↓', 'رتّب الأولوية (على مقبض السحب)'], ['?', 'هالقائمة']].map(([k, d]) => '<div class="row"><kbd>' + k + '</kbd><span class="grow">' + d + '</span></div>').join('') + '</div>');
+}
 function openSearch(q) {
   sheet('<h2>دوّر أو روح لأي مكان</h2><input class="input" id="qs-in" type="search" autocomplete="off" enterkeyhint="go" placeholder="مهمة، فكرة، موسم، بوست، موظف، شاشة…" value="' + esc(q || '') + '" autofocus><div id="qs-res" class="qs-res" role="listbox"></div>');
   const i = $('#qs-in'), draw = () => {
@@ -1196,6 +1210,7 @@ const ACT = {
   'idea-swipe': d => ideaSwipe(d.dir),
   'idea-start': d => { ideaStart(DB.items.ideas[d.id]); render(); },
   search: d => openSearch(d.q || ''),
+  'rv-step': d => { sessionStorage.setItem('m.rvstep', d.i); render(); window.scrollTo(0, 0); },
   'out-open': async d => { const c = await sendCmd('rescan', 'general', '', { meta: { open: d.id } }); if (c) toast('بينفتح على اللابتوب ✓'); },
   'out-copy': d => { const o = outputs().find(x => x.id === d.id), root = outDoc().root || ''; if (!o) return; const p = (root + '/' + o.rel + (o.entry ? '/' + o.entry : '')).replace(/\//g, '\\'); (navigator.clipboard ? navigator.clipboard.writeText(p) : Promise.reject()).then(() => toast('انسخ المسار ✓ الصقه بمستكشف الملفات'), () => toast(p)); },
   go: d => { closeSheet(); if (location.hash !== d.h) location.hash = d.h; },
@@ -1217,10 +1232,10 @@ const ACT = {
     aiRun('creative', 'بريف لفكرة: ' + (i.hook || i.text).slice(0, 60) + '\n\nالفكرة: ' + (i.hook || i.text) + '\nالمسار: ' + trackOf(i.track || 'ideas').name + (i.format ? '\nالصيغة: ' + i.format : '') + (i.why ? '\nليش: ' + i.why : '') + (i.season ? '\nالموسم: ' + i.season : '') + '\n\nحوّلها لبريف تنفيذ جاهز: الهدف، الجمهور، الصيغة والمقاس، اللقطات/المشاهد بالترتيب، النص على الشاشة، كابشن مقترح، وقائمة تجهيز قصيرة. احفظه كملف md بمجلدك. لا تنشر إشي.', { ideaId: i.id }); },
   'ai-post': d => { const p = DB.items.tasks[d.id]; if (!p) return;
     aiRun('creative', 'جهّز بوست: ' + p.title.slice(0, 60) + '\n\nالمسار: ' + trackOf(p.track).name + '\nالتاريخ: ' + p.date + (p.time ? ' ' + p.time : '') + '\nالصيغة: ' + (p.format || '-') + ' · القناة: ' + (p.channel || '-') + (p.goal ? '\nالهدف: ' + p.goal : '') + (p.moment ? '\nاللحظة: ' + p.moment : '') + '\nالنص الحالي: ' + (p.caption || '-') + '\nالبريف الحالي: ' + (p.brief || '-') + (postFlags(p).length ? '\nتنبيهات: ' + postFlags(p).map(f => PFLAG[f] || f).join('، ') : '') + '\n\nاكتب نسختين أحسن للنص بنفس اللهجة، وكمّل بريف التصميم (المقاس، العناصر، النص على التصميم)، وعلّم كل خانة [ ] لسا ناقصة. احترم التنبيهات. احفظ الناتج كملف md. لا تنشر ولا ترسل إشي.', { postId: p.id }); },
-  bury: () => { sheet(`<h2>ادفن شغلة قديمة</h2><label class="field"><span>شو هي؟</span><input class="input" id="b-t" autofocus></label><label class="field"><span>أول خطوة صغيرة</span><input class="input" id="b-f"></label>
-    <div class="field"><span>من قديش مأجّلة؟</span><select class="input" id="b-a"><option value="30">شهر</option><option value="90">3 شهور</option><option value="180">6 شهور</option><option value="365">سنة</option><option value="730">سنتين</option></select></div>
-    <div class="field"><span>المسار</span><select class="input" id="b-tr">${TRACKS.map(t => `<option value="${t.id}" ${t.id === 'general' ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div><button class="btn primary block" data-act="save-bury">ادفنها بالموقع</button>`); },
-  'save-bury': () => { const t = $('#b-t').value.trim(); if (!t) return; const o = put('tasks', { title: t, firstStep: $('#b-f').value.trim(), track: $('#b-tr').value, stage: 'جاهز', diff: 2 }); o.createdAt = Date.now() - (+$('#b-a').value) * DAY; put('tasks', o); closeSheet(); render(); },
+  bury: () => { const lt = LS.getItem('m.buryTrack') || 'general'; sheet(`<h2>ادفن شغلة قديمة</h2><label class="field"><span>شو هي؟</span><input class="input" id="b-t" autofocus></label><label class="field"><span>أول خطوة صغيرة (اختياري)</span><input class="input" id="b-f"></label>
+    <div class="field"><span>من قديش مأجّلة؟</span><div class="chips" style="flex-wrap:wrap">${[[30, 'شهر'], [90, '3 شهور'], [180, '6 شهور'], [365, 'سنة'], [730, 'سنتين']].map(([v, n]) => `<button class="chip ${v === 90 ? 'on' : ''}" data-pick="age" data-v="${v}">${n}</button>`).join('')}</div></div>
+    <div class="field"><span>المسار</span><div class="chips" style="flex-wrap:wrap">${TRACKS.map(t => `<button class="chip ${t.id === lt ? 'on' : ''}" style="--tint:${t.color}" data-pick="btrack" data-v="${t.id}"><i class="dot"></i>${esc(t.name)}</button>`).join('')}</div></div><button class="btn primary block" data-act="save-bury">ادفنها بالموقع</button>`); const sh = $('#sheet'); sh.dataset.age = 90; sh.dataset.btrack = lt; },
+  'save-bury': () => { const t = $('#b-t').value.trim(); if (!t) { toast('اكتب شو هي أول'); return $('#b-t').focus(); } const sh = $('#sheet'), tr = sh.dataset.btrack || 'general'; LS.setItem('m.buryTrack', tr); const o = put('tasks', { title: t, firstStep: $('#b-f').value.trim(), track: tr, stage: 'جاهز', diff: 2 }); o.createdAt = Date.now() - (+sh.dataset.age || 90) * DAY; put('tasks', o); closeSheet(); render(); haptic.ok(); toast('اندفنت بالموقع ⛏ لما تطلّعها بتاخذ ×' + digMult(o) + ' نقاط'); },
   'new-number': () => { sheet(`<h2>أرقام جديدة · ركن الحلويات</h2><div class="row" style="gap:10px"><label class="field grow"><span>الفترة</span><select class="input" id="n-p"><option>أسبوعي</option><option>شهري</option><option>حملة</option></select></label><label class="field grow"><span>التاريخ</span><input class="input" type="date" id="n-d" value="${today()}"></label></div>
     <label class="field"><span>العنوان</span><input class="input" id="n-l" placeholder="مثلاً: أسبوع 2 ديسمبر / حملة الرواتب"></label>
     <div class="row wrap" style="gap:10px">${[['reach', 'الوصول'], ['engagement', 'التفاعل'], ['orders', 'الطلبات'], ['sales', 'المبيعات (ر.س)'], ['followers', 'المتابعين']].map(([k, l]) => `<label class="field" style="flex:1 1 140px"><span>${l}</span><input class="input" inputmode="decimal" id="n-${k}"></label>`).join('')}</div>
@@ -1299,6 +1314,14 @@ document.addEventListener('change', e => {
   else if (ACT[d.act] && a.tagName === 'INPUT') ACT[d.act](d, a);
 });
 document.addEventListener('keydown', e => {
+  if (!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !e.altKey && !$('#sheet.on')) {
+    const cards = $$('#main .prio[data-task], #main .task[data-task]'), cur = document.activeElement && document.activeElement.closest && document.activeElement.closest('.prio[data-task], .task[data-task]');
+    const idOf = c => c && (c.dataset.task || c.dataset.id);
+    if (e.key === 'n' || e.key === 'ى') { e.preventDefault(); const rt = route(); return taskSheet(null, { track: rt.name === 'track' && TRACKS.some(x => x.id === rt.arg) ? rt.arg : 'general' }); }
+    if (e.key === '?' || e.key === '؟') { e.preventDefault(); return keysSheet(); }
+    if ((e.key === 'j' || e.key === 'k' || e.key === 'ت' || e.key === 'ن') && cards.length) { e.preventDefault(); const i = cards.indexOf(cur), j = (e.key === 'j' || e.key === 'ت') ? Math.min(cards.length - 1, i + 1) : Math.max(0, i - 1); const c = cards[i < 0 ? 0 : j]; c.tabIndex = -1; c.focus(); c.scrollIntoView({ block: 'nearest' }); return; }
+    if (cur && e.target === cur && (e.key === 'Enter' || e.key === 'x' || e.key === 'ء')) { e.preventDefault(); const id = idOf(cur); if (e.key === 'Enter') return completeTask(id, cur); const p = cur.querySelector('[data-act=postpone]'); return p ? p.click() : postponeSheet(DB.items.tasks[id]); }
+  }
   if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) { e.preventDefault(); openSearch(); return; }
   if (e.key === 'Enter' && e.target.id === 'qs-in') { const f = $('#qs-res [data-act]'); if (f) f.click(); return; } if (e.key === 'Enter' && e.target.id === 'idea-text') ACT['add-idea'](); if (e.key === 'Enter' && /^li-/.test(e.target.id)) ACT['list-add']({ id: e.target.id.slice(3) }); if (e.key === 'Escape') closeSheet(); });
 // ضغط مطوّل للوقف
