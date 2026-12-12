@@ -50,7 +50,7 @@ async function pushItems(items) {
   if (r.ok) { r.changes.forEach(c => { (local.mirror[c.col] = local.mirror[c.col] || {})[c.id] = c; }); local.rev = r.rev; saveLocal(); }
 }
 const M = col => Object.values(local.mirror[col] || {}).filter(x => !x.deleted);
-const DEF_NOTIF = { morning: { on: true, time: '07:00' }, evening: { on: true, time: '20:00' }, night: { on: true, time: '23:00' }, monthly: { on: true, time: '09:00' }, instant: { on: true } };
+const DEF_NOTIF = { morning: { on: true, time: '07:00' }, evening: { on: true, time: '20:00' }, night: { on: true, time: '23:00' }, weekly: { on: true, time: '20:30' }, monthly: { on: true, time: '09:00' }, instant: { on: true } };
 function settings() { const s = (local.mirror.settings || {}).main || {}; return Object.assign({ dailyRunCap: 25, workerPaused: false }, s, { notif: Object.assign({}, DEF_NOTIF, s.notif || {}) }); }
 
 // ───────── الإشعارات ─────────
@@ -114,6 +114,10 @@ function dayMsgs(kind) {
     const ls = listsDue().filter(x => x.days <= 1); if (!ls.length) return null;
     return ['⏳ قرب الموعد', ls.map(listLine).join('\n') + '\nشغلة وحدة هلأ بتفرق.', './#/track/personal'];
   }
+  if (kind === 'weekly') {
+    const wk = Date.now() - 7 * 864e5, doneW = tasks.filter(t => t.doneAt && t.doneAt >= wk).length;
+    return ['🗓 المراجعة الأسبوعية', `خلّصت هالأسبوع ${doneW} مهمة` + (late.length ? `، و${late.length} فات موعدها` : '') + '.\n10 دقايق: فضّي الصندوق واختار 3 أولويات للأسبوع الجاي.', './#/review'];
+  }
   if (kind === 'monthly') {
     const ym = td.slice(0, 7), inMonth = allOcc.filter(o => (o.d || '').slice(0, 7) === ym || addDays(o.d || td, -(LEAD[o.s] || 5)).slice(0, 7) === ym && o.d >= td);
     const by = {}; inMonth.forEach(o => (o.t || []).forEach(t => (by[t] = by[t] || []).push(o.n)));
@@ -124,9 +128,10 @@ function dayMsgs(kind) {
 async function scheduler() {
   const now = new Date(), td = ymd(now), hm = z(now.getHours()) + ':' + z(now.getMinutes()), n = settings().notif;
   n.listnoon = { on: true, time: '13:00' };
-  for (const k of ['morning', 'listnoon', 'evening', 'night', 'monthly']) {
+  for (const k of ['morning', 'listnoon', 'evening', 'night', 'weekly', 'monthly']) {
     if (!n[k] || !n[k].on || !n[k].time) continue;
     if (k === 'monthly' && now.getDate() !== 1) continue;
+    if (k === 'weekly' && now.getDay() !== 4) continue; // الخميس
     const key = td + ':' + k;
     // بيرسل عند الوقت أو خلال 20 دقيقة بعده (لو اللابتوب كان نايم)
     const [h, m] = n[k].time.split(':').map(Number), t0 = new Date(now); t0.setHours(h, m, 0, 0);
@@ -251,6 +256,7 @@ async function startRun(agent, prompt, opts) {
     clearTimeout(timeout);
     const res = R.result || {}, text = String(res.result || '').trim();
     run.endedAt = Date.now(); if (res.total_cost_usd) run.cost = (run.cost || 0) + res.total_cost_usd;
+    if (res.usage) { const u = res.usage; run.tokens = (run.tokens || 0) + (u.input_tokens || 0) + (u.output_tokens || 0) + (u.cache_creation_input_tokens || 0); }
     if (R.stopped) { run.state = 'stopped'; run.now = 'انوقف. بتقدر تكمّل أو تصحّح.'; }
     else if (R.killedFor === 'restart') { /* تصحيح: تشغيل جديد بيكمّل */ return; }
     else if (res.is_error || (code !== 0 && !text)) { run.state = 'failed'; run.error = (text || errTxt.split('\n').filter(Boolean).slice(-1)[0] || ('رمز ' + code)).slice(0, 300); if (/not logged in|\/login/i.test(run.error)) run.error = 'Claude على اللابتوب مش مسجّل دخول. افتح ملف «تسجيل دخول الطاقم» على اللابتوب مرة وحدة.'; run.now = 'ما زبط'; ev(R, 'warn', 'فشل: ' + run.error); }

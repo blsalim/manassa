@@ -89,6 +89,7 @@ window.DEFAULT_SETTINGS = {
     morning: { on: true, time: '07:00' },
     evening: { on: true, time: '20:00' },
     night: { on: true, time: '23:00' },
+    weekly: { on: true, time: '20:30' },
     monthly: { on: true, time: '09:00' },
     instant: { on: true }
   },
