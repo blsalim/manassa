@@ -49,7 +49,7 @@ async function pushItems(items) {
   const r = await api('sync', { sinceRev: local.rev || 0, changes: items });
   if (r.ok) { r.changes.forEach(c => { (local.mirror[c.col] = local.mirror[c.col] || {})[c.id] = c; }); local.rev = r.rev; saveLocal(); }
 }
-const M = col => Object.values(local.mirror[col] || {}).filter(x => !x.deleted);
+const M = col => Object.values(local.mirror[col] || {}).filter(x => !x.deleted && !(col === 'tasks' && (x.kind === 'list' || x.kind === 'post')));
 const DEF_NOTIF = { morning: { on: true, time: '07:00' }, evening: { on: true, time: '20:00' }, night: { on: true, time: '23:00' }, weekly: { on: true, time: '20:30' }, monthly: { on: true, time: '09:00' }, instant: { on: true } };
 function settings() { const s = (local.mirror.settings || {}).main || {}; return Object.assign({ dailyRunCap: 25, workerPaused: false }, s, { notif: Object.assign({}, DEF_NOTIF, s.notif || {}) }); }
 
