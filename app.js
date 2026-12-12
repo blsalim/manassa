@@ -272,9 +272,12 @@ const IC = {
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  pen: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   calm: '<path d="M7 20h10M12 20v-6M8 14h8a4 4 0 0 0 0-8 5 5 0 0 0-9.5-1A4 4 0 0 0 8 14z"/>'
 };
-const EMO = { '⚠': 'warn', '⛔': 'stop', '⛏': 'pick', '🔔': 'bell', '🔕': 'belloff', '🎞': 'film', '🎬': 'film', '✨': 'spark', '✔': 'check', '✅': 'check', '⏰': 'clock', '⏱': 'timer', '⏳': 'hourglass', '🔥': 'flame', '💡': 'bulb', '🏁': 'flag', '⚙': 'gear', '📈': 'trend', '📊': 'bars', '📅': 'cal', '🗓': 'cal', '⬜': 'box', '🏺': 'relic', '👥': 'users', '👤': 'user', '📱': 'phone', '📲': 'phone', '🤖': 'bot', '🔍': 'search', '▶': 'play', '⏸': 'pause', '💬': 'chat', '🌐': 'globe', '🗄': 'archive', '💻': 'laptop', '🛰': 'radar', '➕': 'plus', '📄': 'file', '🏛': 'landmark', '🏃': 'zap', '⚡': 'zap', '🍵': 'cup', '📎': 'clip', '💰': 'wallet', '🎨': 'palette', '🪐': 'planet', '🤔': 'help', '🧭': 'compass', '🗂': 'archive' };
+const EMO = { '⚠': 'warn', '⛔': 'stop', '⛏': 'pick', '🔔': 'bell', '🔕': 'belloff', '🎞': 'film', '🎬': 'film', '✨': 'spark', '✔': 'check', '✅': 'check', '⏰': 'clock', '⏱': 'timer', '⏳': 'hourglass', '🔥': 'flame', '💡': 'bulb', '🏁': 'flag', '⚙': 'gear', '📈': 'trend', '📊': 'bars', '📅': 'cal', '🗓': 'cal', '⬜': 'box', '🏺': 'relic', '👥': 'users', '👤': 'user', '📱': 'phone', '📲': 'phone', '🤖': 'bot', '🔍': 'search', '▶': 'play', '⏸': 'pause', '💬': 'chat', '🌐': 'globe', '🗄': 'archive', '💻': 'laptop', '🛰': 'radar', '➕': 'plus', '📄': 'file', '🏛': 'landmark', '🏃': 'zap', '⚡': 'zap', '🍵': 'cup', '📎': 'clip', '💰': 'wallet', '🎨': 'palette', '🪐': 'planet', '🤔': 'help', '🧭': 'compass', '🗂': 'archive', '🩺': 'gear', '✓': 'check', '✕': 'x', '✎': 'pen', '↻': 'refresh' };
 const EMO_SRC = '(' + Object.keys(EMO).join('|') + ')\\uFE0F?';
 const EMO_T = new RegExp(EMO_SRC, 'u');
 const svgOf = k => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>';
@@ -300,7 +303,7 @@ function renderTabs() {
   const r = route().name, waiting = crew().filter(a => agentState(a.id) === 'waiting_approval').length;
   const on = n => n === r || (n === 'tracks' && r === 'track') || (n === 'crew' && (r === 'agent' || r === 'run'));
   $('#tabs').innerHTML = TABS.map(([n]) => `<a href="#/${n}" class="${on(n) ? 'on' : ''}"><span class="ic">${svgI(n)}</span>${W(n)}${n === 'crew' && waiting ? `<span class="badge">${waiting}</span>` : ''}</a>`).join('')
-    + `<a href="#/more" class="${['more', 'digs', 'stats', 'inbox', 'settings', 'numbers', 'review', 'usage'].includes(r) ? 'on' : ''}"><span class="ic">${svgI('more')}</span>${W('more')}</a>`;
+    + `<a href="#/more" class="${['more', 'digs', 'stats', 'inbox', 'settings', 'numbers', 'review', 'usage', 'health', 'content'].includes(r) ? 'on' : ''}"><span class="ic">${svgI('more')}</span>${W('more')}</a>`;
 }
 let lastRoute = '';
 function render() {
@@ -706,7 +709,7 @@ VIEWS.inbox = function () {
 
 VIEWS.notfound = function () { return `<div class="empty" style="margin-top:40px"><div style="font-size:32px">🎞</div><b>هالصفحة مش موجودة</b><div class="muted small" style="margin:8px 0 16px">يمكن الرابط قديم.</div><a class="btn primary" href="#/home">ارجع للاستوديو</a> <a class="btn" href="#/more">كل الأقسام</a></div>`; };
 VIEWS.more = function () {
-  const items = [['review', '🗓', 'المراجعة الأسبوعية'], ['digs', '⛏', W('digs')], ['stats', '📊', W('stats')], ['usage', '⚡', 'استهلاك الرصيد'], ['numbers', '📈', 'تقارير ركن الحلويات'], ['inbox', '🔔', W('inbox')], ['settings', '⚙', W('settings')]];
+  const items = [['review', '🗓', 'المراجعة الأسبوعية'], ['digs', '⛏', W('digs')], ['stats', '📊', W('stats')], ['usage', '⚡', 'استهلاك الرصيد'], ['numbers', '📈', 'تقارير ركن الحلويات'], ['inbox', '🔔', W('inbox')], ['settings', '⚙', W('settings')], ['health', '🩺', 'صحة النظام']];
   return `<div class="topbar"><div class="title grow">${W('more')}</div></div><div class="tgrid">${items.map(([h, i, n]) => `<a class="tcard press" href="#/${h}" style="--tint:var(--accent)"><h2>${i} ${esc(n)}</h2></a>`).join('')}
   <div class="tcard" style="--tint:var(--line)"><h2>💰 الماليات</h2><span class="soon">جاي قريباً</span></div></div>`;
 };
@@ -731,6 +734,8 @@ VIEWS.settings = function () {
     <label class="row"><input type="checkbox" data-act="toggle" data-k="workerPaused" ${s.workerPaused ? 'checked' : ''}> وقّف الطاقم مؤقتاً (ما بيستلموا أوامر جديدة)</label>
     <label class="field"><span>سقف التشغيلات باليوم</span><input class="input" type="number" min="1" max="200" value="${s.dailyRunCap}" data-act="cap"></label>
     <label class="field"><span>أسماء فريق ركن الحلويات (مفصولة بفاصلة)</span><input class="input" value="${esc((s.team || []).join('، '))}" data-act="team"></label></div>
+  <a class="card row press" href="#/health" style="margin-top:12px;text-decoration:none;color:inherit"><span class="hico">${svgOf('gear')}</span><b class="grow">صحة النظام</b><span class="faint small">العامل، Claude، المزامنة، الدرايف</span></a>
+  <details class="card sfold" style="margin-top:12px"><summary><b>📲 كيف تثبّتها على الآيفون</b></summary><ol class="small" style="line-height:1.9;padding-inline-start:20px;margin:8px 0 0"><li>افتح الرابط بـ <b>Safari</b>.</li><li>زر المشاركة (المربع مع السهم) ← «إضافة إلى الشاشة الرئيسية» ← إضافة.</li><li>افتح المنصة <b>من الأيقونة</b> مش من Safari، واربطها بالرمز من جوّا (الأيقونة إلها تخزين منفصل عن Safari).</li><li>الإعدادات ← الإشعارات ← «فعّل» ووافق. بدها iOS 16.4 أو أحدث، وبتشتغل بس من الأيقونة.</li><li>جرّب «جرّب إشعار». إذا ما وصل: إعدادات الآيفون ← الإشعارات ← المنصة ← اسمح.</li></ol></details>
   <div class="card stack" style="margin-top:12px"><h2>📱 الأجهزة</h2><div data-live="pairs" id="pairs-box"><div class="skel"></div></div>
     <button class="btn sm" data-act="install">📲 ثبّت المنصة على هالجهاز</button>
     <button class="btn sm bad" data-act="unpair">افصل هالجهاز</button></div>
@@ -743,6 +748,7 @@ async function loadPairs() {
     const r = await api('pairs'); if (!r.ok) throw r;
     box.innerHTML = (r.reqs.length ? r.reqs.map(q => `<div class="banner info">📲 طلب ربط من «${esc(q.device)}» · الرمز <b class="mono">${q.code}</b> <button class="btn sm primary" data-act="approve-pair" data-code="${q.code}">وافق</button></div>`).join('') : '')
       + (r.devices.map(d => `<div class="row between small" style="padding:6px 0"><span>📱 ${esc(d.name)} <span class="faint">${ago(d.at)}</span></span><button class="btn sm ghost" data-act="rm-device" data-id="${d.id}">إلغاء</button></div>`).join('') || '<div class="faint small">ما في أجهزة مربوطة غير اللابتوب.</div>');
+    iconify(box);
   } catch (e) { box.innerHTML = '<div class="faint small">ما قدرت أجيب الأجهزة.</div>'; }
 }
 
@@ -1164,6 +1170,48 @@ ACT['post-status'] = d => {
   const n = put('tasks', Object.assign({}, p, { status: d.v })); haptic.tap(); postSheet(n); softRender();
 };
 ACT['post-copy'] = d => { const p = DB.items.tasks[d.id]; if (!p) return; (navigator.clipboard ? navigator.clipboard.writeText(p.caption || '') : Promise.reject()).then(() => toast('انسخ ✓'), () => toast('ما زبط النسخ')); };
+
+// ───────── صحة النظام ─────────
+let HEALTH = null;
+async function loadHealth() {
+  if (PREVIEW) { HEALTH = { preview: true }; softRender(); return; }
+  try { const r = await api('health'); HEALTH = r.ok ? r : { err: r.error || 'خطأ' }; } catch (e) { HEALTH = { err: 'net' }; }
+  softRender();
+}
+const MB = b => (b / 1048576 < 1 ? Math.max(0.01, b / 1048576).toFixed(2) : (b / 1048576).toFixed(1)) + ' MB';
+VIEWS.health = function () {
+  if (!HEALTH) setTimeout(loadHealth, 0);
+  const w = AG.worker, on = workerOnline(), info = (w && w.info) || {}, cl = info.claude || {};
+  const perm = 'Notification' in window ? Notification.permission : 'unsupported', pushOK = LS.getItem('m.push') === '1' && perm === 'granted';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const syncAge = DB.lastSync ? Date.now() - DB.lastSync : Infinity, pend = Object.keys(DB.pending).length;
+  const H = HEALTH || {};
+  const rows = [
+    ['laptop', 'العامل على اللابتوب', on ? 'متصل · آخر نبضة ' + ago(w.at + (AG.skew || 0)) : w ? 'مش متصل من ' + ago(w.at + (AG.skew || 0)) : 'ما وصلت ولا نبضة', on ? 0 : 2,
+      'افتح اللابتوب وتأكد إنه مش نايم. إذا ضل هيك: دبل كلك على «تشغيل الطاقم.cmd» بمجلد المنصة.'],
+    ['bot', 'تسجيل دخول Claude', cl.loggedIn === true ? 'مسجّل ✓' + (cl.method ? ' (' + cl.method + ')' : '') : cl.loggedIn === false ? 'مش مسجّل' : on ? 'بيفحص…' : 'غير معروف (اللابتوب مش متصل)', cl.loggedIn === true ? 0 : cl.loggedIn === false ? 2 : 1,
+      'على اللابتوب: دبل كلك على «تسجيل دخول الطاقم.cmd» واكتب /login، وادخل باشتراكك (مش API key). بدون هيك الموظفين ما بيشتغلوا.'],
+    ['chart', 'آخر مزامنة', PREVIEW ? 'غير متاحة بالمعاينة' : NET === 'auth' ? 'الجهاز مش مربوط' : DB.lastSync ? ago(DB.lastSync) + (pend ? ' · ' + pend + ' تعديل ناطر' : '') : 'لسا ما صارت', PREVIEW ? 0 : NET === 'auth' ? 2 : syncAge > 30 * 6e4 ? 1 : 0,
+      NET === 'auth' ? 'الإعدادات ← الأجهزة: افصل هالجهاز واربطه من جديد بالرمز.' : 'تأكد من النت. التعديلات محفوظة على الجهاز وبتنبعت لحالها لما يرجع.'],
+    ['archive', 'مساحة الدرايف', PREVIEW ? 'غير متاحة بالمعاينة' : H.drive && !H.drive.error ? H.drive.files + ' ملف · ⁦' + MB(H.drive.bytes) + '⁩' + (H.drive.quota && H.drive.quota.limit ? ' · الحساب كله ' + Math.round(H.drive.quota.used / H.drive.quota.limit * 100) + '٪ مستعمل' : '') : H.err === 'unknown_action' ? 'بدها تحديث الخادم' : HEALTH ? 'ما قدرت أعرف' : 'بفحص…',
+      H.drive && !H.drive.error ? (H.drive.quota && H.drive.quota.limit && H.drive.quota.used / H.drive.quota.limit > .9 ? 1 : 0) : PREVIEW || !HEALTH ? 0 : 1,
+      H.err === 'unknown_action' ? 'الخادم على نسخة قديمة. تحديثه خطوة وحدة على اللابتوب (موجودة بدليل «كيف تشتغل»).' : 'جرّب بعد شوي. إذا ضلت: تأكد إن الخادم شغّال من رابط الـ exec.'],
+    ['bell', 'الإشعارات على هالجهاز', pushOK ? 'شغّالة ✓' : perm === 'denied' ? 'مرفوضة' : ios && !standalone ? 'لازم تثبّتها أول' : 'مش مفعّلة', pushOK ? 0 : 1,
+      ios && !standalone ? 'على الآيفون: ثبّت المنصة على الشاشة الرئيسية وافتحها من الأيقونة، وبعدين الإعدادات ← فعّل.' : perm === 'denied' ? 'افتح إعدادات المتصفح للموقع واسمح بالإشعارات، وبعدين ارجع اضغط «فعّل».' : 'الإعدادات ← الإشعارات ← فعّل.']
+  ];
+  const bad = rows.filter(r => r[3] === 2).length, warn = rows.filter(r => r[3] === 1).length;
+  return '<div class="topbar"><a class="icon-btn" href="#/settings" aria-label="رجوع">→</a><div class="title grow">صحة النظام</div><button class="icon-btn" data-act="health-refresh" aria-label="إعادة الفحص">↻</button></div>'
+    + '<div class="banner ' + (bad ? '' : 'info') + '"' + (bad ? '' : ' style="--warn:var(--ok)"') + '>' + (bad ? '⚠ في ' + bad + ' مشكلة لازم تنحل' : warn ? 'شغّال، مع ' + warn + ' ملاحظة' : '✔ كل شي تمام') + '</div>'
+    + '<div data-live="health">' + rows.map(([ic, t, v, lvl, fix]) => '<div class="card hrow" data-l="' + lvl + '"><div class="row"><span class="hico">' + svgOf(ic) + '</span><div class="grow"><b>' + esc(t) + '</b><div class="small ' + (lvl ? '' : 'muted') + '">' + esc(v) + '</div></div><span class="hdot"></span></div>' + (lvl ? '<div class="small hfix">الحل: ' + esc(fix) + '</div>' : '') + '</div>').join('') + '</div>'
+    + '<div class="faint small" style="margin-top:10px">نسخة الواجهة ' + esc(CFG.VERSION || '') + (H.v ? ' · الخادم ' + H.v : '') + (info.v ? ' · العامل ' + esc(info.v) : '') + '</div>';
+};
+ACT['health-refresh'] = () => { HEALTH = null; pollAgents(); loadHealth(); toast('بفحص…'); };
+
+// ───────── آيفون: الكيبورد ─────────
+if (window.visualViewport) {
+  const kbFix = () => { const kb = Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop); document.documentElement.style.setProperty('--kb', kb + 'px'); document.body.classList.toggle('kb', kb > 120); };
+  visualViewport.addEventListener('resize', kbFix); visualViewport.addEventListener('scroll', kbFix);
+}
 function boot() {
   loadDB(); applyTheme(); seedIdeas(); seedPersonal();
   if (PREVIEW) { document.body.classList.add('is-preview'); document.body.insertAdjacentHTML('afterbegin', '<div class="preview-bar" role="status">معاينة للقراءة فقط: بيانات تجريبية، وما في شي بينحفظ ولا بيتزامن</div>'); }
