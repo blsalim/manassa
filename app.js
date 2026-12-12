@@ -845,13 +845,13 @@ VIEWS.usage = function () {
 
 // ───────── تقويم المحتوى (عناصر kind:'post' بالخادم الخاص، مش بالواجهة العامة) ─────────
 const PSTAT = ['اقتراح', 'بالتصميم', 'جاهز', 'منشور'];
-const PFLAG = { LIC: 'ترخيص العرض/التخفيض (رقم وتاريخ وسعر قبل وبعد)', INF: 'مؤثرين: موثوق وإفصاح', UGC: 'موافقة أصحاب الصور', OFFICIAL: 'شعار وطني رسمي', MOON: 'مرتبط برؤية الهلال', PDPL: 'جمع بيانات شخصية', CLAIM: 'ادعاءات بدها إثبات', CHECK: 'بدها تحقق' };
+const PFLAG = { LIC: 'ترخيص العرض/التخفيض (رقم وتاريخ وسعر قبل وبعد)', INF: 'مؤثرين: موثوق وإفصاح', UGC: 'موافقة أصحاب الصور', OFFICIAL: 'شعار وطني رسمي', MOON: 'مرتبط برؤية الهلال', PDPL: 'جمع بيانات شخصية', CLAIM: 'ادعاءات بدها إثبات', CHECK: 'بدها تحقق', GEO: 'لمنطقة محددة بس (تأكد من الاستهداف)', ETIQUETTE: 'آداب رمضان: لا أكل ولا شرب نهاراً بالتصوير والنشر' };
 const posts = tr => Object.values(DB.items.tasks || {}).filter(x => x.kind === 'post' && !x.deleted && (!tr || x.track === tr)).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
-const postHoles = p => /\[[^\]]*\]/.test(p.caption || '');
+const postHoles = p => /\[[^\]]*\]/.test((p.caption || '') + ' ' + (p.budget || '') + ' ' + (p.promo || ''));
 const postFlags = p => (p.flags || '').split(',').map(x => x.trim()).filter(Boolean);
 function postRow(p) {
   const warn = postHoles(p) || postFlags(p).length;
-  return '<button class="post-row" data-act="post" data-id="' + p.id + '"><span class="mono small muted" dir="ltr">' + p.date.slice(5).replace('-', '/') + '</span><span class="grow ellipsis">' + esc(p.title) + '</span>' + (warn ? '<span class="small" style="color:var(--warn)">⚠</span>' : '') + '<span class="chip" data-st="' + esc(p.status || 'اقتراح') + '">' + esc(p.status || 'اقتراح') + '</span></button>';
+  return '<button class="post-row" data-act="post" data-id="' + p.id + '"><span class="mono small muted" dir="ltr">' + p.date.slice(5).replace('-', '/') + '</span><span class="grow ellipsis">' + (p.postType === 'إعلان' ? '<b style="color:var(--accent)">إعلان · </b>' : '') + esc(p.title) + '</span>' + (warn ? '<span class="small" style="color:var(--warn)">⚠</span>' : '') + '<span class="chip" data-st="' + esc(p.status || 'اقتراح') + '">' + esc(p.status || 'اقتراح') + '</span></button>';
 }
 function contentStrip(tr) {
   const ps = posts(tr); if (!ps.length) return '';
@@ -870,8 +870,9 @@ VIEWS.content = function (tr) {
 function postSheet(p) {
   const fl = postFlags(p), holes = postHoles(p);
   sheet('<h2>' + esc(p.title) + '</h2><div class="faint small">' + esc(fmtDate(p.date)) + (p.time ? ' · ' + esc(p.time) : '') + (p.format ? ' · ' + esc(p.format) : '') + (p.channel ? ' · ' + esc(p.channel) : '') + (p.tier ? ' · ' + esc(p.tier) : '') + '</div>'
+    + ((p.moment || p.goal || p.promo || p.budget || p.utm || p.postType === 'إعلان') ? '<div class="row wrap" style="margin-top:8px;gap:6px">' + [p.postType === 'إعلان' ? 'إعلان مدفوع' : '', p.moment ? 'اللحظة: ' + p.moment : '', p.goal ? 'الهدف: ' + p.goal : '', p.promo ? 'الرمز: ' + p.promo : '', p.budget ? 'الميزانية: ' + p.budget + ' ر.س' : '', p.utm ? 'UTM: ' + p.utm : ''].filter(Boolean).map(x => '<span class="chip">' + esc(x) + '</span>').join('') + '</div>' : '')
     + (fl.length ? '<div class="banner" style="margin-top:10px">⚠ قبل النشر تأكد: ' + fl.map(f => esc(PFLAG[f] || f)).join('، ') + '</div>' : '')
-    + (holes ? '<div class="banner" style="margin-top:10px">⚠ النص فيه خانات [ ] لازم تنعبّى قبل النشر.</div>' : '')
+    + (holes ? '<div class="banner" style="margin-top:10px">⚠ فيه خانات [ ] لازم تنعبّى قبل النشر (بالنص أو الميزانية أو الرمز).</div>' : '')
     + (p.caption ? '<div class="section-h"><h3>النص</h3><button class="btn sm" data-act="post-copy" data-id="' + p.id + '">انسخ</button></div><div class="card result" style="white-space:pre-wrap">' + esc(p.caption) + '</div>' : '')
     + (p.brief ? '<div class="section-h"><h3>بريف التصميم</h3>' + (p.designDue ? '<span class="faint small">التسليم ' + esc(fmtDate(p.designDue)) + '</span>' : '') + '</div><div class="card small" style="white-space:pre-wrap">' + esc(p.brief) + '</div>' : '')
     + (p.notes ? '<div class="faint small" style="margin-top:8px;white-space:pre-wrap">' + esc(p.notes) + '</div>' : '')
@@ -1166,7 +1167,7 @@ ACT['copy-summary'] = () => { const txt = weekSummary().join('\n'); (navigator.c
 ACT.post = d => { const p = DB.items.tasks[d.id]; if (p) postSheet(p); };
 ACT['post-status'] = d => {
   const p = DB.items.tasks[d.id]; if (!p) return;
-  if (d.v === 'منشور' && postHoles(p)) { toast('عبّي الخانات [ ] بالنص أول'); return; }
+  if (d.v === 'منشور' && postHoles(p)) { toast('عبّي الخانات [ ] أول (النص أو الميزانية أو الرمز)'); return; }
   const n = put('tasks', Object.assign({}, p, { status: d.v })); haptic.tap(); postSheet(n); softRender();
 };
 ACT['post-copy'] = d => { const p = DB.items.tasks[d.id]; if (!p) return; (navigator.clipboard ? navigator.clipboard.writeText(p.caption || '') : Promise.reject()).then(() => toast('انسخ ✓'), () => toast('ما زبط النسخ')); };
