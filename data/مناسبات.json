@@ -1,0 +1,1686 @@
+{
+  "meta": {
+    "schema": "occasions/v1",
+    "generated": "2026-12-12",
+    "range": {
+      "from": "2026-12-12",
+      "to": "2028-01-28"
+    },
+    "language": "ar",
+    "legend": {
+      "dateStatus": {
+        "fixed": "ثابت: تاريخ ميلادي معروف كل سنة (قد تتغيّر حالة العطلة الرسمية).",
+        "calculated": "محسوب: هجري حسب تقويم أم القرى، ±1 يوم حتى يصدر الإعلان الرسمي (رؤية الهلال).",
+        "estimated": "تقريبي: فترة أو موسم، ينتظر تأكيد من جهة رسمية (وزارة، فعالية). عدّله بعد الإعلان.",
+        "tbd": "غير محدّد: ما في تاريخ بعد."
+      },
+      "holiday": "yes = عطلة رسمية، no = لا، unknown = تحقق.",
+      "tier": "big = موسم كبير، medium = متوسط، small = صغير. لاستعمال المراحل أدناه.",
+      "sensitivity": "high = قرار الجهة قبل أي استعمال تجاري، medium = بدون عروض تجارية.",
+      "countries": "SA السعودية، JO الأردن، GLOBAL عالمي",
+      "tracks": "sweets ركن الحلويات، marai شاي مرعي، rawi راوي الوثائقي، ideas أفكار المحتوى، general عام"
+    },
+    "defaultMilestonesDaysBefore": {
+      "big": {
+        "plan": 42,
+        "design": 21,
+        "schedule": 14,
+        "final": 3
+      },
+      "medium": {
+        "plan": 21,
+        "design": 10,
+        "schedule": 5,
+        "final": 1
+      },
+      "small": {
+        "plan": 5,
+        "design": 2,
+        "schedule": 1,
+        "final": 0
+      }
+    },
+    "notes": [
+      "prepDays = أول يوم نذكّر فيه بالتحضير (قبل تاريخ المناسبة). prepStart محسوب جاهز.",
+      "تواريخ الهجري محسوبة بتقويم أم القرى (Intl) وبتتأكد بإعلان رؤية الهلال.",
+      "الأردن بيعتمد دار الإفتاء، فقد يختلف يوم عن السعودية.",
+      "التواريخ التقريبية (المدارس، موسم الرياض، التخرّج) لازم تتأكد من الجهة الرسمية.",
+      "المناسبات التاريخية لراوي ثابتة، لكن لازم تتحقق المعلومات من مصادر قبل النشر."
+    ]
+  },
+  "events": [
+    {
+      "id": "ev-riyadh-season",
+      "name": "موسم الرياض (الموسم الحالي والقادم)",
+      "date": "2026-12-12",
+      "endDate": "2027-03-31",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "sweets",
+        "marai"
+      ],
+      "tier": "medium",
+      "category": "season",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2026-11-28",
+      "idea": "محتوى «بعد الفعالية»: سهرة وحلا وشاي. تعاون محتمل مع مواقع الفعاليات.",
+      "sensitivity": null,
+      "note": "غير مؤكد: موسم الرياض عادة يمتد من الخريف لحد الربيع. تحقق من تواريخ الموسم الحالي، وموسم 2027-28 يبدأ غالباً بتشرين الأول 2027."
+    },
+    {
+      "id": "ev-winter-2026",
+      "name": "موسم البرد والشتاء",
+      "date": "2026-12-12",
+      "endDate": "2027-02-28",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "marai",
+        "sweets"
+      ],
+      "tier": "medium",
+      "category": "season",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 0,
+      "prepStart": "2026-12-12",
+      "idea": "شاي دافي وحلى ساخن: «ليالي الشتاء».",
+      "sensitivity": null,
+      "note": "نفس الموسم يتكرر من منتصف تشرين الثاني 2027."
+    },
+    {
+      "id": "ev-2026-golan-law",
+      "name": "ذكرى قانون ضم الجولان (1981)",
+      "date": "2026-12-14",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2026-11-30",
+      "idea": "شورت «القرار اللي غيّر الخريطة» يربط بحلقة الجولان.",
+      "sensitivity": null,
+      "note": "ذكرى تاريخية ثابتة؛ تحقق من الصياغة قبل النشر."
+    },
+    {
+      "id": "ev-2026-tea-day-dec",
+      "name": "اليوم الدولي للشاي (15 كانون الأول، الدول المنتجة)",
+      "date": "2026-12-15",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "marai"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 5,
+      "prepStart": "2026-12-10",
+      "idea": "بوست قصير: «حكاية كاسة الشاي» قبل يوم الشاي الأممي الأكبر بأيار.",
+      "sensitivity": null,
+      "note": "غير اليوم العالمي للشاي (21 أيار). أقل شهرة، فنستعمله تسخين فقط."
+    },
+    {
+      "id": "ev-2026-arabic-day",
+      "name": "اليوم العالمي للغة العربية",
+      "date": "2026-12-18",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL",
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "marai",
+        "sweets",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2026-12-11",
+      "idea": "بوست خطّ عربي بتصميم جميل (مناسب لتصاميم شاي مرعي) أو صوت حسام بجملة عربية.",
+      "sensitivity": null,
+      "note": "يوم أممي ثابت."
+    },
+    {
+      "id": "ev-2026-christmas",
+      "name": "عيد الميلاد المجيد",
+      "date": "2026-12-25",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 5,
+      "prepStart": "2026-12-20",
+      "idea": "تهنئة بسيطة بقناة راوي أو حسابات الأردن فقط، بدون محتوى للسعودية.",
+      "sensitivity": null,
+      "note": "عطلة رسمية بالأردن."
+    },
+    {
+      "id": "ev-2026-mao-birthday",
+      "name": "ذكرى ميلاد ماو (1893)",
+      "date": "2026-12-26",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2026-12-12",
+      "idea": "شورت «ماو قبل ما يصير ماو»: لقطة من شبابه تخدم الحلقة الأولى.",
+      "sensitivity": null,
+      "note": "ذكرى ثابتة. الذكرى 133."
+    },
+    {
+      "id": "ev-2026-newyear-eve",
+      "name": "ليلة رأس السنة وملخّص السنة",
+      "date": "2026-12-31",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL",
+        "JO",
+        "SA"
+      ],
+      "tracks": [
+        "general",
+        "marai",
+        "sweets",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 10,
+      "prepStart": "2026-12-21",
+      "idea": "ملخّص سنة بأرقام حقيقية لكل جهة، بدون احتفال برأس السنة بالسعودية (الصياغة «نهاية عام»).",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-newyear",
+      "name": "رأس السنة الميلادية 2027",
+      "date": "2027-01-01",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO",
+        "GLOBAL"
+      ],
+      "tracks": [
+        "general",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 7,
+      "prepStart": "2026-12-25",
+      "idea": "منشور «أهداف 2027» لقناة راوي: حلقات السنة الجاية.",
+      "sensitivity": null,
+      "note": "عطلة رسمية بالأردن فقط."
+    },
+    {
+      "id": "ev-2027-isra-miraj",
+      "name": "ليلة الإسراء والمعراج (27 رجب)",
+      "date": "2027-01-05",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "27 رجب 1448",
+        "note": "حساب أم القرى؛ قد يتغيّر يوم حسب الإعلان."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 3,
+      "prepStart": "2027-01-02",
+      "idea": "بوست هادي بدون عروض تجارية.",
+      "sensitivity": "medium",
+      "note": "مو عطلة رسمية. حسّاس، فلا نستخدمه بحملة تجارية."
+    },
+    {
+      "id": "ev-2027-nisf-shaban",
+      "name": "ليلة النصف من شعبان",
+      "date": "2027-01-23",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "15 شعبان 1448",
+        "note": "حساب أم القرى."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 3,
+      "prepStart": "2027-01-20",
+      "idea": "تذكير بقرب رمضان: «باقي 16 يوم» (شرارة بدء حملة رمضان).",
+      "sensitivity": null,
+      "note": "نقطة بداية العدّ التنازلي لرمضان."
+    },
+    {
+      "id": "ev-2027-king-birthday",
+      "name": "عيد ميلاد الملك عبدالله الثاني",
+      "date": "2027-01-30",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "unknown"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-01-23",
+      "idea": "تهنئة وطنية بسيطة لقناة راوي إذا ناسب أسلوبها.",
+      "sensitivity": null,
+      "note": "تحقق إذا كان عطلة رسمية بالأردن."
+    },
+    {
+      "id": "ev-2027-ramadan",
+      "name": "بداية شهر رمضان 1448",
+      "date": "2027-02-08",
+      "endDate": "2027-03-08",
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "1 رمضان 1448",
+        "note": "حساب أم القرى: الاثنين 8 شباط. الإعلان الرسمي برؤية الهلال، وقد يكون ±1 يوم."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "rawi",
+        "general",
+        "ideas"
+      ],
+      "tier": "big",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 42,
+      "prepStart": "2026-12-28",
+      "idea": "أكبر موسم بالسنة: عدّ تنازلي، ضيافة الإفطار والسحور، ومحتوى هادي. راوي: أخف الحلقات ممكن تنزل بوقت المشاهدة العالي.",
+      "sensitivity": null,
+      "note": "ابدأ التجهيز قبل 6 أسابيع (حوالي 28 كانون الأول 2026)."
+    },
+    {
+      "id": "ev-2027-valentine",
+      "name": "عيد الحب (الفلانتاين)",
+      "date": "2027-02-14",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "sweets"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 10,
+      "prepStart": "2027-02-04",
+      "idea": "إذا اعتمدته الجهة: «هدية لمن تحب» بصياغة عامة (أم، صديقة، زوج) بدون الاسم الصريح.",
+      "sensitivity": "high",
+      "note": "حسّاس بالسعودية. قرار بلال والجهة (سؤال مفتوح). صدف مع بداية رمضان بالسنة هاي، فغالباً بيتجاهل."
+    },
+    {
+      "id": "ev-2027-nixon-china",
+      "name": "ذكرى زيارة نيكسون للصين (1972)",
+      "date": "2027-02-21",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-01-31",
+      "idea": "شورت «المصافحة اللي غيّرت العالم»، يقدّم فكرة شورت نيكسون المؤجّلة.",
+      "sensitivity": null,
+      "note": "ذكرى ثابتة. الأرشيف لازم يكون حقيقي."
+    },
+    {
+      "id": "ev-2027-garangao",
+      "name": "ليلة القرقيعان (منتصف رمضان)",
+      "date": "2027-02-21",
+      "endDate": "2027-02-22",
+      "dateStatus": "estimated",
+      "hijri": {
+        "text": "14-15 رمضان 1448",
+        "note": "تختلف العادة بين المناطق (14 أو 15)."
+      },
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "sweets"
+      ],
+      "tier": "medium",
+      "category": "religious-custom",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-01-31",
+      "idea": "صناديق حلويات للأطفال: «قرقيعان ركن الحلويات».",
+      "sensitivity": null,
+      "note": "عادة معروفة بالخليج والمنطقة الشرقية؛ تأكد من المنطقة المستهدفة."
+    },
+    {
+      "id": "ev-2027-founding-day",
+      "name": "يوم التأسيس السعودي",
+      "date": "2027-02-22",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "general"
+      ],
+      "tier": "medium",
+      "category": "national",
+      "holiday": {
+        "SA": "yes",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-02-01",
+      "idea": "تصميم بطابع تراثي (ألوان وزخارف)، وعلبة حلويات «يوم بدينا». يصادف منتصف رمضان 2027، فادمج الفكرتين.",
+      "sensitivity": null,
+      "note": "ثابت. يصادف 15 رمضان بهالسنة. لا تطبع العلم الذي عليه الشهادة على حلويات أو منتجات؛ تحقق من الأنظمة."
+    },
+    {
+      "id": "ev-2027-laylat-qadr",
+      "name": "ليلة القدر (27 رمضان تقريباً)",
+      "date": "2027-03-06",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "27 رمضان 1448",
+        "note": "حساب أم القرى."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 3,
+      "prepStart": "2027-03-03",
+      "idea": "محتوى هادي بدون عروض.",
+      "sensitivity": "medium",
+      "note": null
+    },
+    {
+      "id": "ev-2027-womens-day",
+      "name": "اليوم العالمي للمرأة",
+      "date": "2027-03-08",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "general"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-03-01",
+      "idea": "تحية لفريق العمل من النساء بحسب الجهة.",
+      "sensitivity": null,
+      "note": "يصادف آخر أيام رمضان."
+    },
+    {
+      "id": "ev-2027-eid-fitr",
+      "name": "عيد الفطر 1448",
+      "date": "2027-03-09",
+      "endDate": "2027-03-12",
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "1 شوال 1448",
+        "note": "حساب أم القرى: الثلاثاء 9 آذار. بعض المصادر تقول 9 أو 10 حسب الرؤية."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "rawi",
+        "general"
+      ],
+      "tier": "big",
+      "category": "religious",
+      "holiday": {
+        "SA": "yes",
+        "JO": "yes"
+      },
+      "prepDays": 42,
+      "prepStart": "2027-01-26",
+      "idea": "علب العيد والهدايا للحلويات (أكبر مبيعات)، وضيافة الجمعات للشاي. قرار الإعلان الرسمي ينتظر الهلال، فجهّز الحملة بتاريخين.",
+      "sensitivity": null,
+      "note": "مدة العطلة الرسمية تتأكد من الإعلان."
+    },
+    {
+      "id": "ev-2027-flag-day",
+      "name": "يوم العلم السعودي",
+      "date": "2027-03-11",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "general",
+        "sweets",
+        "marai"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-03-04",
+      "idea": "منشور وطني بسيط بالأخضر والأبيض.",
+      "sensitivity": null,
+      "note": "ثابت (11 آذار). يصادف أيام العيد، فاحسب الجدولة."
+    },
+    {
+      "id": "ev-2027-spring-picnics",
+      "name": "موسم الربيع والكشتات",
+      "date": "2027-03-15",
+      "endDate": "2027-04-30",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "marai",
+        "sweets"
+      ],
+      "tier": "small",
+      "category": "season",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 10,
+      "prepStart": "2027-03-05",
+      "idea": "ريل «كشتة الشاي»: دلّة وفحم وبرّ أخضر.",
+      "sensitivity": null,
+      "note": "تقريبي حسب الطقس والمنطقة."
+    },
+    {
+      "id": "ev-2027-mothers-day",
+      "name": "عيد الأم (ويوم الكرامة بالأردن)",
+      "date": "2027-03-21",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "SA",
+        "JO",
+        "GLOBAL"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "rawi",
+        "general"
+      ],
+      "tier": "medium",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-02-28",
+      "idea": "علبة «ماما» للحلويات، وبوكس شاي للأم. راوي: ذكرى معركة الكرامة 1968 كشورت تاريخي (الأردن).",
+      "sensitivity": null,
+      "note": "21 آذار هو عيد الأم بالدول العربية. بعد العيد بأسبوعين تقريباً، فالإعلان مبكر قبل العيد."
+    },
+    {
+      "id": "ev-2027-labour",
+      "name": "يوم العمال",
+      "date": "2027-05-01",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 3,
+      "prepStart": "2027-04-28",
+      "idea": "لا شي مهم للجهات الحالية، تذكير بس.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-dhul-hijjah",
+      "name": "بداية ذي الحجة (العشر الأوائل)",
+      "date": "2027-05-07",
+      "endDate": "2027-05-16",
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "1 ذو الحجة 1448",
+        "note": "حساب أم القرى."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "marai"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-04-30",
+      "idea": "محتوى هادي، وتجهيز عروض العيد.",
+      "sensitivity": "medium",
+      "note": null
+    },
+    {
+      "id": "ev-2027-arafah",
+      "name": "يوم عرفة",
+      "date": "2027-05-15",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "9 ذو الحجة 1448",
+        "note": "حساب أم القرى؛ يعتمد على رؤية الهلال."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "yes",
+        "JO": "yes"
+      },
+      "prepDays": 3,
+      "prepStart": "2027-05-12",
+      "idea": "منشور هادي بدون عروض.",
+      "sensitivity": "medium",
+      "note": null
+    },
+    {
+      "id": "ev-2027-eid-adha",
+      "name": "عيد الأضحى 1448",
+      "date": "2027-05-16",
+      "endDate": "2027-05-19",
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "10 ذو الحجة 1448",
+        "note": "حساب أم القرى: الأحد 16 أيار. قد يكون 17 أيار."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "general"
+      ],
+      "tier": "big",
+      "category": "religious",
+      "holiday": {
+        "SA": "yes",
+        "JO": "yes"
+      },
+      "prepDays": 28,
+      "prepStart": "2027-04-18",
+      "idea": "ضيافة العيد والجمعات العائلية؛ علب الحلويات والبوكسات.",
+      "sensitivity": null,
+      "note": "تصادف قبل يوم الشاي العالمي بخمسة أيام."
+    },
+    {
+      "id": "ev-2027-cultural-revolution",
+      "name": "ذكرى بدء الثورة الثقافية (1966)",
+      "date": "2027-05-16",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-04-25",
+      "idea": "شورت «الطلاب ضربوا أساتذتهم» (غلاف مجرّب بالحلقة الأولى).",
+      "sensitivity": null,
+      "note": "تصادف عيد الأضحى، فجدولته بعده بيومين لحسن الانتشار."
+    },
+    {
+      "id": "ev-2027-world-tea-day",
+      "name": "اليوم العالمي للشاي (الأمم المتحدة)",
+      "date": "2027-05-21",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL",
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "marai"
+      ],
+      "tier": "medium",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-04-30",
+      "idea": "سلسلة 3 أيام: حكاية الشاي، طريقة التحضير، عرض مرعي. أهم مناسبة عالمية لشاي مرعي.",
+      "sensitivity": null,
+      "note": "ثابت (21 أيار). صدف بعد العيد بخمسة أيام."
+    },
+    {
+      "id": "ev-2027-jordan-independence",
+      "name": "عيد الاستقلال الأردني",
+      "date": "2027-05-25",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "rawi"
+      ],
+      "tier": "medium",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-05-04",
+      "idea": "شورت أو حلقة قصيرة عن قيام الدولة (لقناة راوي). عطلة رسمية بالأردن.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-graduation",
+      "name": "موسم حفلات التخرّج",
+      "date": "2027-06-01",
+      "endDate": "2027-07-15",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "sweets"
+      ],
+      "tier": "medium",
+      "category": "season",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-05-11",
+      "idea": "علب «مبروك التخرّج» وطلبات الحفلات (ركن الحلويات).",
+      "sensitivity": null,
+      "note": "تقريبي، وقته يختلف بين الجامعات والمدارس."
+    },
+    {
+      "id": "ev-2027-six-day-war",
+      "name": "ذكرى حرب 1967 (5 حزيران)",
+      "date": "2027-06-05",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "medium",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 30,
+      "prepStart": "2027-05-06",
+      "idea": "ربطها بحلقة الجولان: شورتات «يوم بيوم». الحلقات تحتاج وقت، فابدأ مبكراً.",
+      "sensitivity": null,
+      "note": "ذكرى ثابتة."
+    },
+    {
+      "id": "ev-2027-hijri-new-year",
+      "name": "رأس السنة الهجرية 1449",
+      "date": "2027-06-06",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "1 محرم 1449",
+        "note": "حساب أم القرى."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 5,
+      "prepStart": "2027-06-01",
+      "idea": "تهنئة بسيطة.",
+      "sensitivity": null,
+      "note": "عطلة رسمية بالأردن. تأكد بالنسبة للسعودية."
+    },
+    {
+      "id": "ev-2027-throne-day",
+      "name": "عيد الجلوس الملكي",
+      "date": "2027-06-09",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-06-02",
+      "idea": "تهنئة وطنية بسيطة.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-army-day",
+      "name": "يوم الجيش والثورة العربية الكبرى",
+      "date": "2027-06-10",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "rawi",
+        "general"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-05-20",
+      "idea": "حلقة أو شورت عن الثورة العربية الكبرى (فكرة حلقة مستقبلية).",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-tawjihi-exams",
+      "name": "امتحانات التوجيهي (الأردن)",
+      "date": "2027-06-12",
+      "endDate": "2027-07-10",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "school",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-06-05",
+      "idea": "لا شي للجهات الحالية، تحمّل بالحسبان لجدول الأردن.",
+      "sensitivity": null,
+      "note": "تقريبي. تحقق من وزارة التربية."
+    },
+    {
+      "id": "ev-2027-ashura",
+      "name": "يوم عاشوراء",
+      "date": "2027-06-15",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "10 محرم 1449",
+        "note": "حساب أم القرى."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 2,
+      "prepStart": "2027-06-13",
+      "idea": "لا محتوى تجاري.",
+      "sensitivity": "medium",
+      "note": null
+    },
+    {
+      "id": "ev-2027-summer",
+      "name": "الإجازة الصيفية وموسم الصيف",
+      "date": "2027-06-15",
+      "endDate": "2027-08-15",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "marai",
+        "sweets"
+      ],
+      "tier": "small",
+      "category": "season",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2027-06-01",
+      "idea": "شاي مثلّج وحلويات باردة (آيس كريم، جيلي). تغيير قوائم المنتجات للصيف.",
+      "sensitivity": null,
+      "note": "تقريبي. يتأكد من تقويم وزارة التعليم."
+    },
+    {
+      "id": "ev-2027-chocolate-day",
+      "name": "اليوم العالمي للشوكولاتة",
+      "date": "2027-07-07",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "sweets"
+      ],
+      "tier": "medium",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2027-06-23",
+      "idea": "ريل «7 طرق للشوكولاتة بركن الحلويات» أو حدث فيه تذوّق/عرض خاص.",
+      "sensitivity": null,
+      "note": "ثابت (7 تموز). أهم يوم عالمي لركن الحلويات."
+    },
+    {
+      "id": "ev-2027-tawjihi-results",
+      "name": "نتائج التوجيهي (الأردن)",
+      "date": "2027-07-20",
+      "endDate": "2027-08-05",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "school",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-07-13",
+      "idea": "لا شي للجهات الحالية. مناسبة تهاني إذا في مشروع أردني.",
+      "sensitivity": null,
+      "note": "تقريبي."
+    },
+    {
+      "id": "ev-2027-mawlid",
+      "name": "المولد النبوي",
+      "date": "2027-08-14",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "12 ربيع الأول 1449",
+        "note": "حساب أم القرى."
+      },
+      "countries": [
+        "JO",
+        "SA"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 5,
+      "prepStart": "2027-08-09",
+      "idea": "تهنئة بسيطة بقناة راوي (الأردن).",
+      "sensitivity": "medium",
+      "note": "عطلة رسمية بالأردن، ما هي بالسعودية."
+    },
+    {
+      "id": "ev-2027-back-to-school-sa",
+      "name": "العودة للمدارس (السعودية)",
+      "date": "2027-08-15",
+      "endDate": "2027-08-29",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "sweets",
+        "marai"
+      ],
+      "tier": "medium",
+      "category": "school",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 21,
+      "prepStart": "2027-07-25",
+      "idea": "بوكسات «سندويتش ومشروب» للأطفال، وشاي الصباح للأهل. عروض «بداية جديدة».",
+      "sensitivity": null,
+      "note": "تقريبي (تقويم وزارة التعليم للعام 1449 غير مؤكد عندي). عدّل التاريخ بعد إعلانه."
+    },
+    {
+      "id": "ev-2027-back-to-school-jo",
+      "name": "العودة للمدارس (الأردن)",
+      "date": "2027-08-22",
+      "endDate": "2027-09-05",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general"
+      ],
+      "tier": "small",
+      "category": "school",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2027-08-08",
+      "idea": "لقناة راوي: مواد تعليمية/وثائقية للطلاب.",
+      "sensitivity": null,
+      "note": "تقريبي، حسب وزارة التربية."
+    },
+    {
+      "id": "ev-2027-mao-death",
+      "name": "ذكرى وفاة ماو (1976)",
+      "date": "2027-09-09",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 30,
+      "prepStart": "2027-08-10",
+      "idea": "شورت أو حلقة «نهاية ماو».",
+      "sensitivity": null,
+      "note": "ثابت."
+    },
+    {
+      "id": "ev-2027-saudi-national",
+      "name": "اليوم الوطني السعودي 97",
+      "date": "2027-09-23",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "general"
+      ],
+      "tier": "big",
+      "category": "national",
+      "holiday": {
+        "SA": "yes",
+        "JO": "no"
+      },
+      "prepDays": 35,
+      "prepStart": "2027-08-19",
+      "idea": "أخضر وأبيض: علب «وطني»، وبوكس شاي بطابع احتفالي، وعدّ تنازلي.",
+      "sensitivity": null,
+      "note": "ثابت (23 أيلول، الخميس). لا تطبع العلم الذي عليه الشهادة على الحلويات أو العبوات؛ تحقق من الأنظمة."
+    },
+    {
+      "id": "ev-2027-coffee-day",
+      "name": "اليوم العالمي للقهوة",
+      "date": "2027-10-01",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL",
+        "SA"
+      ],
+      "tracks": [
+        "marai",
+        "sweets"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 10,
+      "prepStart": "2027-09-21",
+      "idea": "مقارنة لطيفة «قهوة أو شاي؟» (لشاي مرعي)، وقهوة مع حلا (للحلويات).",
+      "sensitivity": null,
+      "note": "ثابت (1 تشرين الأول)."
+    },
+    {
+      "id": "ev-2027-prc-founding",
+      "name": "ذكرى تأسيس جمهورية الصين الشعبية (1949)",
+      "date": "2027-10-01",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 30,
+      "prepStart": "2027-09-01",
+      "idea": "شورت «اليوم اللي أعلن فيه ماو الجمهورية»، ويصادف يوم القهوة.",
+      "sensitivity": null,
+      "note": "ثابت."
+    },
+    {
+      "id": "ev-2027-teachers-day",
+      "name": "اليوم العالمي للمعلم",
+      "date": "2027-10-05",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL",
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "sweets",
+        "marai"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 10,
+      "prepStart": "2027-09-25",
+      "idea": "علب «شكراً أستاذي» للحلويات.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-oct-war",
+      "name": "ذكرى حرب تشرين/أكتوبر 1973",
+      "date": "2027-10-06",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 30,
+      "prepStart": "2027-09-06",
+      "idea": "ربطها بحلقة الجولان: شورت «اليوم الأول».",
+      "sensitivity": null,
+      "note": "ذكرى ثابتة."
+    },
+    {
+      "id": "ev-2027-dessert-day",
+      "name": "يوم الحلويات (تسويقي)",
+      "date": "2027-10-14",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "sweets"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-10-07",
+      "idea": "ريل «الأكلة الأولى» أو تصويت لأفضل حلا.",
+      "sensitivity": null,
+      "note": "مناسبة تسويقية أمريكية، مو يوم أممي رسمي."
+    },
+    {
+      "id": "ev-2027-singles-day",
+      "name": "يوم العزّاب 11.11",
+      "date": "2027-11-11",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL",
+        "SA"
+      ],
+      "tracks": [
+        "sweets"
+      ],
+      "tier": "small",
+      "category": "commerce",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 10,
+      "prepStart": "2027-11-01",
+      "idea": "عرض سريع 24 ساعة إذا ناسب الجهة.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-winter-2027",
+      "name": "موسم البرد والشتاء 2027-28",
+      "date": "2027-11-15",
+      "endDate": "2028-02-29",
+      "dateStatus": "estimated",
+      "hijri": null,
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "marai",
+        "sweets"
+      ],
+      "tier": "medium",
+      "category": "season",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2027-11-01",
+      "idea": "شاي دافي وحلى ساخن.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-white-friday",
+      "name": "الجمعة البيضاء (بلاك فرايداي)",
+      "date": "2027-11-26",
+      "endDate": "2027-11-29",
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "SA",
+        "JO",
+        "GLOBAL"
+      ],
+      "tracks": [
+        "sweets",
+        "marai"
+      ],
+      "tier": "big",
+      "category": "commerce",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 28,
+      "prepStart": "2027-10-29",
+      "idea": "عدّ تنازلي 7 أيام، وعرض واحد قوي بدل عروض مشتتة. الحملة بالسعودية تبدأ غالباً قبل بأسبوع أو أكثر.",
+      "sensitivity": null,
+      "note": "الجمعة 26 تشرين الثاني 2027، والاثنين 29 هو «سايبر مانداي». حملات «الجمعة البيضاء» بالسعودية تبدأ أبكر عادة، فاتفق على التاريخ مع الجهة."
+    },
+    {
+      "id": "ev-2027-tea-day-dec",
+      "name": "اليوم الدولي للشاي (15 كانون الأول)",
+      "date": "2027-12-15",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "marai"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 5,
+      "prepStart": "2027-12-10",
+      "idea": "بوست «حكاية كاسة الشاي».",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-arabic-day",
+      "name": "اليوم العالمي للغة العربية",
+      "date": "2027-12-18",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL",
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "marai",
+        "sweets",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "global-marketing",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 7,
+      "prepStart": "2027-12-11",
+      "idea": "بوست خطّ عربي.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-christmas",
+      "name": "عيد الميلاد المجيد",
+      "date": "2027-12-25",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "JO"
+      ],
+      "tracks": [
+        "general",
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "national",
+      "holiday": {
+        "SA": "no",
+        "JO": "yes"
+      },
+      "prepDays": 5,
+      "prepStart": "2027-12-20",
+      "idea": "تهنئة بالأردن فقط.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2027-mao-birthday",
+      "name": "ذكرى ميلاد ماو (134)",
+      "date": "2027-12-26",
+      "endDate": null,
+      "dateStatus": "fixed",
+      "hijri": null,
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "rawi"
+      ],
+      "tier": "small",
+      "category": "history",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 14,
+      "prepStart": "2027-12-12",
+      "idea": "شورت ذكرى.",
+      "sensitivity": null,
+      "note": null
+    },
+    {
+      "id": "ev-2028-ramadan",
+      "name": "بداية رمضان 1449 (للتخطيط المبكر)",
+      "date": "2028-01-28",
+      "endDate": null,
+      "dateStatus": "calculated",
+      "hijri": {
+        "text": "1 رمضان 1449",
+        "note": "حساب أم القرى: 28 كانون الثاني 2028 (±1 يوم)."
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "rawi",
+        "general",
+        "ideas"
+      ],
+      "tier": "big",
+      "category": "religious",
+      "holiday": {
+        "SA": "no",
+        "JO": "no"
+      },
+      "prepDays": 42,
+      "prepStart": "2027-12-17",
+      "idea": "ابدأ التخطيط بنهاية 2027 (حوالي 17 كانون الأول).",
+      "sensitivity": null,
+      "note": "يظهر هون عشان تذكير التجهيز يطلع قبل نهاية 2027."
+    }
+  ],
+  "recurring": [
+    {
+      "id": "rc-sa-payday",
+      "name": "رواتب السعودية (27 من كل شهر)",
+      "rule": {
+        "type": "monthly",
+        "day": 27
+      },
+      "countries": [
+        "SA"
+      ],
+      "tracks": [
+        "sweets",
+        "marai"
+      ],
+      "dateStatus": "estimated",
+      "prepDays": 4,
+      "idea": "عرض «راتب الشهر» قبل 2-3 أيام. إذا صادف عطلة بتتقدّم الرواتب.",
+      "note": "قاعدة تقريبية؛ تحقق من جهتك."
+    },
+    {
+      "id": "rc-friday-gathering",
+      "name": "جمعة العيلة (كل جمعة)",
+      "rule": {
+        "type": "weekly",
+        "weekday": 5
+      },
+      "countries": [
+        "SA",
+        "JO"
+      ],
+      "tracks": [
+        "marai",
+        "sweets"
+      ],
+      "dateStatus": "fixed",
+      "prepDays": 2,
+      "idea": "منشور خميس مساء «جمعتكم عندنا»: صينية حلا أو بوكس شاي للّمة.",
+      "note": "5 = الجمعة (الأحد=0)."
+    },
+    {
+      "id": "rc-month-start",
+      "name": "بداية الشهر (مراجعة أرقام وخطة)",
+      "rule": {
+        "type": "monthly",
+        "day": 1
+      },
+      "countries": [
+        "GLOBAL"
+      ],
+      "tracks": [
+        "sweets",
+        "marai",
+        "rawi",
+        "general"
+      ],
+      "dateStatus": "fixed",
+      "prepDays": 3,
+      "idea": "تقرير الشهر الماضي، وخطة الشهر الجاي (من مهام ركن الحلويات وشاي مرعي)."
+    }
+  ]
+}

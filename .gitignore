@@ -1,0 +1,9 @@
+secrets/
+dev-data/
+مساحات العمل/
+worker/node_modules/
+worker/state.json
+worker/logs/
+worker/worker.pid
+.claude/settings.local.json
+docs/

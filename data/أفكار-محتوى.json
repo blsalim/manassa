@@ -1,0 +1,723 @@
+{
+  "meta": {
+    "schema": "content-ideas/v1",
+    "generated": "2026-12-12",
+    "count": 40,
+    "language": "ar",
+    "legend": {
+      "effort": "low خفيف (ساعات) / med متوسط (يوم) / high كبير (أيام)",
+      "timing": "evergreen دائم / seasonal مرتبط بمناسبة (occasionIds)",
+      "track": "sweets / marai / rawi / general (بلال الشخصي: persona=bilal)"
+    },
+    "notes": [
+      "أفكار أولية للفرز بـ «ابدأ / أجّل / تجاهل». الموظف «المبدع» بيولّد أفكار جديدة بنفس الصيغة.",
+      "لا تُنشر معلومة تاريخية أو رقم بدون مصدر موثّق."
+    ]
+  },
+  "ideas": [
+    {
+      "id": "idea-01",
+      "track": "sweets",
+      "persona": null,
+      "title": "قبل وبعد التزيين",
+      "format": "ريل 15 ث",
+      "hook": "صينية فاضية… وبعد 10 ثواني تصير تحفة.",
+      "outline": "تسريع لقطة التزيين من فاضية إلى جاهزة + لقطة تقديم أخيرة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "تزيين",
+        "سريع"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-02",
+      "track": "sweets",
+      "persona": null,
+      "title": "يوم تجهيز طلبية العيد",
+      "format": "ريل 30 ث",
+      "hook": "طلبية 200 علبة… كيف تخلص بيوم؟",
+      "outline": "ثواني من كل مرحلة: تجهيز، تعبئة، تغليف، تسليم، مع عدّاد.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-eid-fitr"
+      ],
+      "tags": [
+        "كواليس",
+        "عيد"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-03",
+      "track": "sweets",
+      "persona": null,
+      "title": "ركّب علبتك",
+      "format": "ستوري تفاعلي",
+      "hook": "اختر 4 نكهات وبنجهّز علبتك.",
+      "outline": "استفتاء ستوري (نكهة بنكهة)، ثم ريل بالنتيجة الأكثر تصويتاً.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-eid-fitr",
+        "ev-2027-mothers-day"
+      ],
+      "tags": [
+        "تفاعل"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-04",
+      "track": "sweets",
+      "persona": null,
+      "title": "ضيافة الإفطار بثلاثة أحجام",
+      "format": "ريل 25 ث",
+      "hook": "تدعي 5 ولا 25؟ عندنا الحجم المناسب.",
+      "outline": "ثلاث صواني (صغير، متوسط، كبير) مع الأسعار والمناسبة لكل واحدة.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-ramadan"
+      ],
+      "tags": [
+        "رمضان",
+        "عرض"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-05",
+      "track": "sweets",
+      "persona": null,
+      "title": "قرقيعان ركن الحلويات",
+      "format": "كاروسيل + ريل",
+      "hook": "لأطفالكم: صناديق القرقيعان.",
+      "outline": "صور صناديق صغيرة ملوّنة، وقصة العادة بسطرين.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-garangao"
+      ],
+      "tags": [
+        "أطفال",
+        "رمضان"
+      ],
+      "note": "تأكد من المنطقة المستهدفة (العادة تختلف)."
+    },
+    {
+      "id": "idea-06",
+      "track": "sweets",
+      "persona": null,
+      "title": "هدية العيد بدقيقة",
+      "format": "ريل 20 ث",
+      "hook": "نسيت الهدية؟ ثلاث خطوات وتوصل.",
+      "outline": "اختيار العلبة، رسالة صغيرة، التغليف، التوصيل.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-eid-fitr",
+        "ev-2027-eid-adha"
+      ],
+      "tags": [
+        "هدايا"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-07",
+      "track": "sweets",
+      "persona": null,
+      "title": "علبة ماما",
+      "format": "بوست + ريل",
+      "hook": "عيد الأم من القلب (مو من الجوال).",
+      "outline": "تصميم علبة بنكهة مفضلة للأم، وبطاقة بخط يد.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-mothers-day"
+      ],
+      "tags": [
+        "عيد الأم"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-08",
+      "track": "sweets",
+      "persona": null,
+      "title": "ردّة فعل أول قضمة",
+      "format": "ريل 15 ث",
+      "hook": "شو قالوا أول ما ذاقوا؟",
+      "outline": "تصوير ردود فعل حقيقية (بموافقتهم) على الحلى الجديد.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "زباين",
+        "إثبات اجتماعي"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-09",
+      "track": "sweets",
+      "persona": null,
+      "title": "سبع طرق للشوكولاتة",
+      "format": "سلسلة ريلز",
+      "hook": "سبع نكهات… سبع قصص.",
+      "outline": "كل ريل يعرض منتج شوكولاتة بطريقة تقديم مختلفة.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-chocolate-day"
+      ],
+      "tags": [
+        "شوكولاتة"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-10",
+      "track": "sweets",
+      "persona": null,
+      "title": "عرض الراتب",
+      "format": "ريل 10 ث",
+      "hook": "راتبك نزل؟ حلاكم علينا.",
+      "outline": "عرض قصير قبل يوم الراتب بيومين، بدون تعقيد.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "عرض",
+        "شهري"
+      ],
+      "note": "يتكرر كل شهر؛ شغّله من «مواسم متكررة»."
+    },
+    {
+      "id": "idea-11",
+      "track": "sweets",
+      "persona": null,
+      "title": "عدّ تنازلي للجمعة البيضاء",
+      "format": "سلسلة 7 ستوريز",
+      "hook": "باقي 7 أيام… جاهزين؟",
+      "outline": "كل يوم تلميح لعرض، وأقوى عرض يوم الجمعة.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-white-friday"
+      ],
+      "tags": [
+        "عرض",
+        "عدّاد"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-12",
+      "track": "sweets",
+      "persona": null,
+      "title": "ألوان الوطن",
+      "format": "تصميم + ريل",
+      "hook": "الأخضر والأبيض بصحن حلا.",
+      "outline": "تقديمات حلوى بألوان الوطن (بدون طباعة العلم).",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-saudi-national"
+      ],
+      "tags": [
+        "وطني"
+      ],
+      "note": "لا تطبع العلم الذي عليه الشهادة على الحلويات؛ تحقق من الأنظمة."
+    },
+    {
+      "id": "idea-13",
+      "track": "marai",
+      "persona": null,
+      "title": "صبّة الشاي",
+      "format": "ريل 10 ث (ASMR)",
+      "hook": "اسمع الصبّة.",
+      "outline": "لقطة قريبة جداً لصبّ الشاي مع صوت حقيقي وبخار.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "ASMR",
+        "منتج"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-14",
+      "track": "marai",
+      "persona": null,
+      "title": "كاسة مضبوطة بثلاث خطوات",
+      "format": "ريل 25 ث",
+      "hook": "ليش شايك مو مثل شاينا؟",
+      "outline": "مقادير ووقت التحضير حسب تعليمات المنتج بثلاث لقطات.",
+      "effort": "med",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "تعليمي"
+      ],
+      "note": "ما نكتب أرقاماً ما هي عند الجهة؛ اسأل عن طريقة التحضير الرسمية."
+    },
+    {
+      "id": "idea-15",
+      "track": "marai",
+      "persona": null,
+      "title": "جمعة اللمّة",
+      "format": "ريل 20 ث",
+      "hook": "الجمعة بدون شاي ما تكمل.",
+      "outline": "لقطات لمّة عائلية وكاسات شاي ودلّة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "عائلة",
+        "ثابت أسبوعي"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-16",
+      "track": "marai",
+      "persona": null,
+      "title": "بوكس الجمعات واللمة",
+      "format": "ريل كشف المنتج",
+      "hook": "شو داخل البوكس؟",
+      "outline": "فتح البوكس بنفس تسلسل الدرس: العلبة، الشاي، الإكسسوارات، تغليف.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "منتج",
+        "تصميم"
+      ],
+      "note": "مستند إلى مشروع «بوكس الجمعات واللمة» الموجود بالاستوديو."
+    },
+    {
+      "id": "idea-17",
+      "track": "marai",
+      "persona": null,
+      "title": "يوم الشاي العالمي: ثلاثة أيام",
+      "format": "سلسلة 3 بوستات",
+      "hook": "من وين جا الشاي؟",
+      "outline": "يوم 1 حكاية الشاي، يوم 2 طريقة التحضير، يوم 3 عرض مرعي.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-world-tea-day"
+      ],
+      "tags": [
+        "يوم عالمي"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-18",
+      "track": "marai",
+      "persona": null,
+      "title": "كشتة الشاي",
+      "format": "ريل 25 ث",
+      "hook": "دلّة وفحم وسما مفتوحة.",
+      "outline": "تحضير الشاي برّا على الفحم بلقطات سينمائية.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-spring-picnics"
+      ],
+      "tags": [
+        "كشتة",
+        "ربيع"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-19",
+      "track": "marai",
+      "persona": null,
+      "title": "شاي الصباح أو المسا؟",
+      "format": "ستوري تصويت",
+      "hook": "أنت من فريق مين؟",
+      "outline": "تصويت ستوري ثم ريل بالنتيجة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "تفاعل"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-20",
+      "track": "marai",
+      "persona": null,
+      "title": "ضيافة السحور والإفطار",
+      "format": "كاروسيل",
+      "hook": "كاسة بعد التمر.",
+      "outline": "صور تقديم الشاي بطقوس رمضان، مع بطاقة تصميم.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-ramadan"
+      ],
+      "tags": [
+        "رمضان"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-21",
+      "track": "marai",
+      "persona": null,
+      "title": "اسأل مرعي",
+      "format": "ستوري أسئلة",
+      "hook": "اسأل أي شي عن الشاي.",
+      "outline": "صندوق أسئلة ثم 3 إجابات مصوّرة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "تفاعل",
+        "ثقة"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-22",
+      "track": "marai",
+      "persona": null,
+      "title": "شاي مثلّج بالصيف",
+      "format": "ريل 15 ث",
+      "hook": "الصيف بدون شاي بارد؟",
+      "outline": "وصفة سريعة للشاي المثلّج بنكهة مرعي.",
+      "effort": "low",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-summer"
+      ],
+      "tags": [
+        "صيف",
+        "وصفة"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-23",
+      "track": "rawi",
+      "persona": null,
+      "title": "ماو بـ60 ثانية: ثلاثة أرقام",
+      "format": "شورت",
+      "hook": "ثلاثة أرقام تغيّر فهمك لماو.",
+      "outline": "هوك بأقوى جملة بالثانية الأولى، ثلاثة أرقام موثّقة، تشويق للحلقة.",
+      "effort": "med",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "ماو",
+        "شورت"
+      ],
+      "note": "تحقق كل رقم ومصدره قبل النشر (الأرقام التاريخية متضاربة)."
+    },
+    {
+      "id": "idea-24",
+      "track": "rawi",
+      "persona": null,
+      "title": "ماو قبل ما يصير ماو",
+      "format": "شورت",
+      "hook": "مين كان ماو بعمر 20؟",
+      "outline": "لقطات من شبابه + سرد قصير + ربط بالحلقة.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2026-mao-birthday",
+        "ev-2027-mao-birthday"
+      ],
+      "tags": [
+        "ماو",
+        "ذكرى"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-25",
+      "track": "rawi",
+      "persona": null,
+      "title": "قرار الجولان: ثواني غيّرت الخريطة",
+      "format": "شورت",
+      "hook": "14 كانون الأول 1981.",
+      "outline": "سرد قصير للقرار وأثره، مع خريطة بسيطة.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2026-golan-law"
+      ],
+      "tags": [
+        "الجولان",
+        "ذكرى"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-26",
+      "track": "rawi",
+      "persona": null,
+      "title": "المصافحة اللي غيّرت العالم",
+      "format": "شورت",
+      "hook": "نيكسون ومن؟ ليش الصين؟",
+      "outline": "مختصر زيارة نيكسون للصين 1972 ولماذا.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-nixon-china"
+      ],
+      "tags": [
+        "نيكسون",
+        "ذكرى"
+      ],
+      "note": "يتطلب صوراً أرشيفية حقيقية."
+    },
+    {
+      "id": "idea-27",
+      "track": "rawi",
+      "persona": null,
+      "title": "يوم بيوم: حرب حزيران",
+      "format": "سلسلة شورتات 6 أيام",
+      "hook": "اليوم الأول: كيف بدأت؟",
+      "outline": "كل يوم شورت عن يوم من الأيام الستة، مرتبطة بحلقة الجولان.",
+      "effort": "high",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-six-day-war"
+      ],
+      "tags": [
+        "الجولان",
+        "سلسلة"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-28",
+      "track": "rawi",
+      "persona": null,
+      "title": "اليوم الأول من حرب أكتوبر",
+      "format": "شورت",
+      "hook": "ساعة الصفر.",
+      "outline": "مشهد افتتاحي، المفاجأة، النتيجة، ويقودك للحلقة.",
+      "effort": "med",
+      "timing": "seasonal",
+      "occasionIds": [
+        "ev-2027-oct-war"
+      ],
+      "tags": [
+        "الجولان",
+        "ذكرى"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-29",
+      "track": "rawi",
+      "persona": null,
+      "title": "وثائقي بدقيقة",
+      "format": "سلسلة ريلز",
+      "hook": "كيف انتهى؟",
+      "outline": "كل ريل ينتهي بجملة «وكيف انتهى؟» ويدفع لمشاهدة الحلقة.",
+      "effort": "med",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "سلسلة"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-30",
+      "track": "rawi",
+      "persona": null,
+      "title": "كواليس: وثائقي بالذكاء الاصطناعي",
+      "format": "ريل 40 ث",
+      "hook": "ولا صورة من هون حقيقية. شو الحكاية؟",
+      "outline": "نشرح بشفافية (مشهد تمثيلي) كيف تنبني الحلقة: صوت حسام + صور مولّدة + أرشيف.",
+      "effort": "med",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "كواليس",
+        "ثقة"
+      ],
+      "note": "الشفافية مهمة: نبيّن بوضوح أن الصور المولّدة «مشهد تمثيلي»."
+    },
+    {
+      "id": "idea-31",
+      "track": "rawi",
+      "persona": null,
+      "title": "اختاروا الحلقة الجاية",
+      "format": "ستوري/مجتمع",
+      "hook": "عن شو بدكم حلقتنا الجاية؟",
+      "outline": "تصويت 3 مواضيع، والأعلى يدخل جدول الإنتاج.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "تفاعل",
+        "جمهور"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-32",
+      "track": "rawi",
+      "persona": null,
+      "title": "صوت حسام فقط",
+      "format": "ريل صوتي",
+      "hook": "اسمع هذا الصوت.",
+      "outline": "مقطع صوتي مؤثر من الحلقة مع كلمات متحركة على خلفية بسيطة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "صوت",
+        "هوية"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-33",
+      "track": "general",
+      "persona": "bilal",
+      "title": "من الفكرة للنشر: بوست بلا فوضى",
+      "format": "ريل 30 ث",
+      "hook": "هيك بتتحول فكرة لبوست جاهز.",
+      "outline": "لقطات من البريف إلى الفكرة إلى التصميم إلى الاعتماد.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "تصميم",
+        "عملية"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-34",
+      "track": "general",
+      "persona": "bilal",
+      "title": "خطة محتوى شهر بدقيقة",
+      "format": "ريل/كاروسيل",
+      "hook": "كيف أخطط شهر محتوى لعلامة؟",
+      "outline": "المواسم، الأعمدة، الجدولة، المتابعة بخطوات واضحة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "تسويق"
+      ],
+      "note": "لا تعرض بيانات عميل بدون إذنه."
+    },
+    {
+      "id": "idea-35",
+      "track": "general",
+      "persona": "bilal",
+      "title": "ملاحظات العملاء: 5 ردود ذكية",
+      "format": "كاروسيل",
+      "hook": "العميل قال: «مو حلو». وبعدين؟",
+      "outline": "خمس عبارات لتحويل الملاحظة لتعليمات واضحة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "عملاء"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-36",
+      "track": "general",
+      "persona": "bilal",
+      "title": "يوم مدير إنتاج بثلاث جهات",
+      "format": "ريل 40 ث",
+      "hook": "ثلاث جهات بنفس اليوم؟ هيك أنظّم.",
+      "outline": "قصة المنصة كأداة: أولويات، موظفين رقميين، مواسم (بدون تفاصيل حساسة).",
+      "effort": "med",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "إنتاجية",
+        "منصتي"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-37",
+      "track": "general",
+      "persona": "bilal",
+      "title": "موظفيني الرقميين",
+      "format": "ريل 45 ث",
+      "hook": "فريقي ما بينام.",
+      "outline": "عرض بصري لشاشة الطاقم وشو بيعمل كل واحد.",
+      "effort": "med",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "ذكاء اصطناعي",
+        "منصتي"
+      ],
+      "note": "بعد ما تتشكّل المنصة؛ لا نعرض بيانات عملاء."
+    },
+    {
+      "id": "idea-38",
+      "track": "general",
+      "persona": "bilal",
+      "title": "نفس اللقطة بثلاث مونتاجات",
+      "format": "ريل 30 ث",
+      "hook": "نفس اللقطة، ثلاث قصص.",
+      "outline": "قص وإيقاع وموسيقى مختلفة لنفس اللقطة.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "مونتاج"
+      ],
+      "note": null
+    },
+    {
+      "id": "idea-39",
+      "track": "general",
+      "persona": "bilal",
+      "title": "ملف أعمالي بدقيقة",
+      "format": "ريل 45 ث",
+      "hook": "هاد شغلي بدقيقة.",
+      "outline": "أفضل 6 أعمال من التصميم والمونتاج مع جملة لكل واحد.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "بورتفوليو"
+      ],
+      "note": "مرتبط بموقع البورتفوليو الجاري بناؤه."
+    },
+    {
+      "id": "idea-40",
+      "track": "general",
+      "persona": "bilal",
+      "title": "دروس الشهر",
+      "format": "كاروسيل شهري",
+      "hook": "ثلاث دروس من شهر شغل.",
+      "outline": "ملخص شهري صادق: شو نجح، شو فشل، شو تعلمت.",
+      "effort": "low",
+      "timing": "evergreen",
+      "occasionIds": [],
+      "tags": [
+        "شخصي"
+      ],
+      "note": null
+    }
+  ]
+}

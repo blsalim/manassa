@@ -1,0 +1,3 @@
+{ "name": "manassa-worker", "version": "1.0.0", "private": true, "type": "commonjs",
+  "description": "عامل المنصة على اللابتوب: بيستقبل أوامر الطاقم ويشغّل Claude Code ويرسل الإشعارات",
+  "scripts": { "start": "node worker.js" }, "dependencies": { "web-push": "^3.6.7" } }
