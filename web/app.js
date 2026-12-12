@@ -225,14 +225,23 @@ function applyTheme() {
 }
 
 // ───────── التوجيه والعرض ─────────
-const TABS = [['home', '🎬'], ['tracks', '🗂'], ['crew', '👥'], ['seasons', '🪐'], ['ideas', '💡']];
+const TI = {
+  home: '<rect x="3.5" y="9.5" width="17" height="10.5" rx="1.5"/><path d="M3.5 9.5 19 5.3l-.9-3.1L3 6.4z"/><path d="m7.6 5.3 2 3M12.6 3.9l2 3"/>',
+  tracks: '<path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  crew: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  seasons: '<circle cx="12" cy="12" r="5"/><path d="M7.4 9.9C3.6 11.8 1.6 13.9 2.3 15.2c1 1.8 6.4.6 12-2.6s9.4-7 8.4-8.8c-.6-1.1-3.1-1.1-6.4-.1"/>',
+  ideas: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2v.2h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+  more: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+};
+const svgI = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + TI[k] + '</svg>';
+const TABS = [['home'], ['tracks'], ['crew'], ['seasons'], ['ideas']];
 const ALIAS = { week: 'review', weekly: 'review', reports: 'numbers', excavations: 'digs', credit: 'usage', employees: 'crew', settings2: 'settings' };
 function route() { const h = (location.hash || '#/home').slice(2).split('/'); const n = h[0] || 'home'; return { name: ALIAS[n] || n, arg: decodeURIComponent(h[1] || '') }; }
 function renderTabs() {
   const r = route().name, waiting = crew().filter(a => agentState(a.id) === 'waiting_approval').length;
   const on = n => n === r || (n === 'tracks' && r === 'track') || (n === 'crew' && (r === 'agent' || r === 'run'));
-  $('#tabs').innerHTML = TABS.map(([n, ic]) => `<a href="#/${n}" class="${on(n) ? 'on' : ''}"><span class="ic">${ic}</span>${W(n)}${n === 'crew' && waiting ? `<span class="badge">${waiting}</span>` : ''}</a>`).join('')
-    + `<a href="#/more" class="${['more', 'digs', 'stats', 'inbox', 'settings', 'numbers', 'review', 'usage'].includes(r) ? 'on' : ''}"><span class="ic">☰</span>${W('more')}</a>`;
+  $('#tabs').innerHTML = TABS.map(([n]) => `<a href="#/${n}" class="${on(n) ? 'on' : ''}"><span class="ic">${svgI(n)}</span>${W(n)}${n === 'crew' && waiting ? `<span class="badge">${waiting}</span>` : ''}</a>`).join('')
+    + `<a href="#/more" class="${['more', 'digs', 'stats', 'inbox', 'settings', 'numbers', 'review', 'usage'].includes(r) ? 'on' : ''}"><span class="ic">${svgI('more')}</span>${W('more')}</a>`;
 }
 let lastRoute = '';
 function render() {
@@ -316,7 +325,7 @@ VIEWS.home = function () {
   <div data-live="crew"><div class="row between"><div class="crewbar">${crew().map(a => avatar(a)).join('')}</div>
     <div class="credit"><div class="ring-wrap" style="width:28px;height:28px"><div class="ring" style="--p:${cr.p};width:28px;--tint:var(--accent)"></div></div><span>باقي لـ 8: ${cr.txt}</span></div></div></div>
   ${activeLists().filter(l => listUrgency(l).lvl >= 1).slice(0, 2).map(l => `<a href="#/track/personal" style="text-decoration:none;display:block">${listCard(l, true)}</a>`).join('')}
-  ${!pushOK ? `<div class="banner info"><span>🔔</span><span class="grow">الإشعارات مش مفعّلة على هالجهاز.</span><a class="btn sm" href="#/settings">فعّلها</a></div>` : ''}
+  ${!pushOK && !PREVIEW ? `<div class="banner info"><span>🔔</span><span class="grow">الإشعارات مش مفعّلة على هالجهاز.</span><a class="btn sm" href="#/settings">فعّلها</a></div>` : ''}
   ${weekStrip()}
   <div class="daybar">${[0, 1, 2].map(i => `<i style="--f:${seg(i)}"></i>`).join('')}</div>
   <div class="section-h"><h2>${W('today')}</h2><span class="faint small">${st ? '🔥 ' + st + ' يوم' : ''}</span></div>
@@ -509,18 +518,19 @@ function seasonCard(s) {
   const prog = Math.max(0, Math.min(1, (L[0] - left) / L[0] || 0));
   return `<div class="season ${hot ? 'hot' : ''}"><span class="planet" style="--sz:${Math.round(sz)}px"></span>
     <div class="grow"><b>${esc(s.n)}</b>${s.approx ? ' <span class="faint tiny">(تقديري)</span>' : ''}${ST_BADGE[s.st] || ''}${s.sens === 'high' ? ' <span class="chip" style="min-height:22px;font-size:11px" title="حسّاسة: قرار الجهة">حسّاسة</span>' : ''}
-      <div class="when">${esc(fmtDate(s.d))}${s.end ? ' ← ' + esc(fmtDate(s.end)) : ''} · ${left ? 'بعد ' + left + ' يوم' : 'اليوم/شغّال'}</div>${s.idea ? '<div class="small muted" style="margin:4px 0">💡 ' + esc(s.idea) + '</div>' : ''}${s.note ? '<div class="faint tiny">' + esc(s.note) + '</div>' : ''}
+      <div class="when">${esc(fmtDate(s.d))}${s.end ? ' ← ' + esc(fmtDate(s.end)) : ''} · ${left ? 'بعد ' + left + ' يوم' : 'اليوم/شغّال'}</div>
       <div class="small ${hot ? '' : 'muted'}" style="${hot ? 'color:var(--accent)' : ''}">${hot ? '⏰ وقت التجهيز هلأ' : 'ابدأ التجهيز بعد ' + planIn + ' يوم'} · ${SIZE_NAME[s.s]}</div>
       <div class="xpbar" style="--tint:var(--accent)"><i style="--f:${prog}"></i></div>
-      <div class="row wrap" style="margin-top:8px;gap:6px">${s.t.map(t => `<span class="chip" style="--tint:${trackOf(t).color};min-height:26px;font-size:12px"><i class="dot"></i>${esc(trackOf(t).name)}</span>`).join('')}</div>
+      <details class="sfold"><summary>التفاصيل</summary>${s.idea ? '<div class="small muted" style="margin:4px 0">💡 ' + esc(s.idea) + '</div>' : ''}${s.note ? '<div class="faint small">' + esc(s.note) + '</div>' : ''}<div class="row wrap" style="margin-top:8px;gap:6px">${s.t.map(t => `<span class="chip" style="--tint:${trackOf(t).color};min-height:26px;font-size:12px"><i class="dot"></i>${esc(trackOf(t).name)}</span>`).join('')}</div></details>
     <div class="row" style="margin-top:10px"><button class="btn sm" data-act="season-ideas" data-n="${esc(s.n)}" data-d="${s.d}" data-t="${s.t.join(',')}">✨ أفكار</button><button class="btn sm ghost" data-act="season-task" data-n="${esc(s.n)}" data-d="${s.d}" data-s="${s.s}" data-t="${s.t[0] || 'general'}">+ مهمة</button></div></div></div>`;
 }
 VIEWS.seasons = function () {
-  const up = upcomingSeasons(), near = up.filter(s => diffDays(today(), s.d) <= 90), later = up.filter(s => diffDays(today(), s.d) > 90);
+  const up = upcomingSeasons(), td = today(), isRun = s => s.d <= td && s.end && diffDays(s.d, s.end) > 14, running = up.filter(isRun), near = up.filter(s => !isRun(s) && diffDays(td, s.d) <= 90), later = up.filter(s => !isRun(s) && diffDays(today(), s.d) > 90);
   return `<div class="topbar"><div class="title grow">${W('seasons')}</div><button class="btn sm" data-act="new-season">+ مناسبة</button></div>
   <div class="banner info">📅 أول كل شهر بيوصلك إشعار بمواسم الشهر لكل مسار. التواريخ الهجرية تقديرية.</div>
   <div class="section-h"><h2>الـ 90 يوم الجاية</h2></div>${near.map(seasonCard).join('') || '<div class="empty">ما في مواسم قريبة.</div>'}
-  <div class="section-h"><h2>بعدين</h2></div>${later.map(seasonCard).join('')}`;
+  <div class="section-h"><h2>بعدين</h2></div>${later.map(seasonCard).join('')}
+  ${running.length ? `<details class="sfold" style="margin-top:16px"><summary><b>شغّالة حالياً (${running.length})</b></summary>${running.map(seasonCard).join('')}</details>` : ''}`;
 };
 
 // الأفكار
