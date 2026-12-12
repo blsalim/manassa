@@ -1,4 +1,4 @@
-# بيسجّل عامل المنصة يشتغل تلقائياً مع دخول الويندوز، ويعيد تشغيل نفسه إذا وقع.
+﻿# بيسجّل عامل المنصة يشتغل تلقائياً مع دخول الويندوز، ويعيد تشغيل نفسه إذا وقع.
 $ErrorActionPreference = 'Stop'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $vbs = Join-Path $dir 'start-hidden.vbs'

@@ -30,7 +30,7 @@ function gasProps_() { return PropertiesService.getScriptProperties(); }
 function gasRoot_() {
   var p = gasProps_(), id = p.getProperty('ROOT');
   if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
-  var f = DriveApp.getRootFolder().createFolder('المنصة');
+  var f = DriveApp.createFolder('المنصة');
   p.setProperty('ROOT', f.getId());
   return f;
 }

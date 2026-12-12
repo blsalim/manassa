@@ -165,7 +165,15 @@ const RULES = `إنت موظف رقمي بـ «المنصة» تبع بلال. �
 
 عن بلال: مدير قسم إنتاج وتصميم، ومعه دبلوم مهني بالتسويق. ركن الحلويات: إشراف تسويق. شاي مرعي: تصاميم، وبدّه يتوجّه معهم للتسويق أكثر. بدّه يطوّر حاله بالتسويق، فلما يناسب اقترح زاوية تسويقية أو مهارة صغيرة يتعلّمها.`;
 const IDEAS_RULE = `\nرجّع الأفكار بآخر ردك ككتلة \`\`\`json فيها مصفوفة: [{"hook":"الهوك بجملة","format":"ريل/بوست/سلسلة…","why":"ليش هلأ","firstStep":"أول خطوة"}]. بس الأفكار، بدون ملفات.`;
-const DENY = ['Bash(rm:*)', 'Bash(rmdir:*)', 'Bash(del:*)', 'Bash(rd:*)', 'Bash(git push:*)', 'Bash(gh:*)', 'Bash(curl -X POST:*)', 'Bash(Remove-Item:*)',
+// دليل الطاقم (docs/دليل-الطاقم.md): القواعد المشتركة + قسم الموظف. بينقرأ كل تشغيل عشان أي تعديل يسري فوراً.
+function guideFor(id) {
+  try {
+    const g = fs.readFileSync(path.join(__dirname, '..', 'docs', 'دليل-الطاقم.md'), 'utf8').split(/^(?=## )/m);
+    const common = g.find(x => /^## 0\./.test(x)) || '', mine = g.find(x => x.startsWith('## ') && x.split('\n')[0].includes('`' + id + '`')) || '';
+    return (common + '\n' + mine).slice(0, 12000);
+  } catch (e) { return ''; }
+}
+const DENY = ['Read(**/بيانات نظام ركن الحلويات.txt)', 'Edit(**/بيانات نظام ركن الحلويات.txt)', 'Bash(rm:*)', 'Bash(rmdir:*)', 'Bash(del:*)', 'Bash(rd:*)', 'Bash(git push:*)', 'Bash(gh:*)', 'Bash(curl -X POST:*)', 'Bash(Remove-Item:*)',
   'PowerShell(Remove-Item:*)', 'PowerShell(rm:*)', 'PowerShell(del:*)', 'PowerShell(git push:*)', 'PowerShell(gh:*)', 'PowerShell(Send-MailMessage:*)', 'PowerShell(Invoke-RestMethod:*)', 'PowerShell(Invoke-WebRequest:*)'];
 
 const runs = {};       // runId -> {proc, run, agent, buf, dirty}
@@ -233,7 +241,7 @@ async function startRun(agent, prompt, opts) {
   runs[id] = R; busy[agent.id] = id;
   ev(R, 'start', opts.resumeNote || ('بدأ: ' + run.title));
   fs.mkdirSync(agent.cwd, { recursive: true });
-  const sys = RULES + '\n\nعن دورك: ' + (agent.brief || '') + (lessons(agent) ? '\n\nدروس من ملاحظات بلال السابقة (التزم فيها):\n' + lessons(agent) : '') + (run.kind === 'ideas' ? IDEAS_RULE : '');
+  const sys = RULES + '\n\nعن دورك: ' + (agent.brief || '') + (lessons(agent) ? '\n\nدروس من ملاحظات بلال السابقة (التزم فيها):\n' + lessons(agent) : '') + (run.kind === 'ideas' ? IDEAS_RULE : '') + (guideFor(agent.id) ? '\n\nدليلك (من بلال، التزم فيه):\n' + guideFor(agent.id) : '');
   const args = ['-p', '--output-format', 'stream-json', '--verbose', '--permission-mode', 'acceptEdits',
     '--allowedTools', 'Read', 'Write', 'Edit', 'MultiEdit', 'Glob', 'Grep', 'Bash', 'PowerShell', 'WebSearch', 'WebFetch', 'TodoWrite', 'Task',
     '--append-system-prompt', sys, '--model', agent.model || cfg.model || 'opus'];
