@@ -111,6 +111,13 @@ if (PREVIEW) {
   AG.agents.general.now = 'بيرتّب الملاحظات حسب الأهمية';
   setInterval(() => { AG.worker.at = Date.now(); }, 15e3);
 }
+function seedPreviewPosts() {
+  const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  [{ id: 'demo-p1', date: d(3), time: '19:00', title: 'بوست تشويق: «شي جديد جاي»', caption: 'شي حلو جاي… استنونا [التاريخ]', brief: 'خلفية داكنة، صنف واحد بإضاءة جانبية', format: 'صورة', channel: 'انستغرام', phase: 'تشويق', status: 'اقتراح', flags: 'CHECK', designDue: d(1), goal: 'وصول' },
+   { id: 'demo-p2', date: d(6), time: '13:30', title: 'كاروسيل: 3 أصناف الأكثر طلباً', caption: 'جرّبتوهم؟ اختاروا المفضل بالتعليقات', brief: '3 شرائح، صنف بكل شريحة', format: 'كاروسيل', channel: 'انستغرام + تيك توك', phase: 'تشويق', status: 'بالتصميم', designDue: d(2), goal: 'تفاعل', moment: 'بعد صلاة الجمعة' },
+   { id: 'demo-p3', date: d(10), time: '19:00', postType: 'إعلان', title: 'تعزيز بوست الطلب المسبق', caption: 'اطلب بدري وارتاح', brief: 'نفس تصميم البوست الأصلي بمقاس 9:16', format: 'ستوري', channel: 'انستغرام', phase: 'تشويق', status: 'اقتراح', designDue: d(5), goal: 'طلبات', promo: 'DEMO1', budget: '[الميزانية]', flags: 'GEO' }]
+    .forEach(p => { DB.items.tasks = DB.items.tasks || {}; DB.items.tasks[p.id] = Object.assign({ col: 'tasks', kind: 'post', track: 'sweets', updatedAt: 1, createdAt: Date.now() }, p); });
+}
 const crew = () => (AG.catalog && AG.catalog.length ? AG.catalog : DEFAULT_CREW);
 const workerOnline = () => AG.worker && (Date.now() - (AG.skew || 0) - AG.worker.at) < 90e3;
 function agentState(id) {
@@ -174,6 +181,7 @@ function completeTask(id, el) {
   t.mult = wasDig ? digMult(t) : 1; t.wasDig = wasDig; t.doneAt = Date.now(); t.stage = 'تسليم';
   const before = levelOf(trackXP(t.track) - taskXP(t));
   put('tasks', t); haptic.ok(); sound('done');
+  toastUndo('خلصت «' + (t.title.length > 28 ? t.title.slice(0, 28) + '…' : t.title) + '»', () => { t.doneAt = null; t.stage = 'جاهز'; delete t.mult; delete t.wasDig; put('tasks', t); render(); });
   const xp = taskXP(t);
   if (el) { el.classList.add('doing'); setTimeout(() => el.classList.add('leaving'), 10); }
   const target = $('[data-xp-target="' + t.track + '"]') || $('#tabs a[href="#/tracks"]');
@@ -942,12 +950,13 @@ function postponeSheet(t) {
   $('#sheet').dataset.pdays = '1'; $('#sheet').dataset.preason = 'تعبان';
 }
 function fabSheet() {
+  const rt = route(), cur = (['track', 'content'].includes(rt.name) && TRACKS.find(x => x.id === rt.arg)) ? rt.arg : 'general';
   sheet(`<h2>التقاط سريع</h2><div class="chips" style="margin-bottom:12px"><button class="chip on" data-pick="cap" data-v="task">مهمة</button><button class="chip" data-pick="cap" data-v="idea">فكرة</button><button class="chip" data-pick="cap" data-v="cmd">أمر لموظف</button></div>
   <textarea class="input" id="cap-text" placeholder="اكتب بسرعة…" autofocus></textarea>
-  <div class="chips" style="margin-top:10px" id="cap-tracks">${TRACKS.map((x, i) => `<button class="chip ${i === 4 ? 'on' : ''}" style="--tint:${x.color}" data-pick="track" data-v="${x.id}"><i class="dot"></i>${esc(x.name)}</button>`).join('')}</div>
+  <div class="chips" style="margin-top:10px;flex-wrap:wrap;overflow:visible" id="cap-tracks">${TRACKS.map(x => `<button class="chip ${x.id === cur ? 'on' : ''}" style="--tint:${x.color}" data-pick="track" data-v="${x.id}"><i class="dot"></i>${esc(x.name)}</button>`).join('')}</div>
   <button class="btn primary block" style="margin-top:12px" data-act="capture">احفظ</button>
-  <button class="btn ghost block" style="margin-top:6px" data-act="new-task" data-track="general">نموذج كامل للمهمة</button>`);
-  $('#sheet').dataset.cap = 'task'; $('#sheet').dataset.track = 'general';
+  <button class="btn ghost block" style="margin-top:6px" data-act="new-task" data-track="${cur}">نموذج كامل للمهمة</button>`);
+  $('#sheet').dataset.cap = 'task'; $('#sheet').dataset.track = cur;
 }
 
 // ───────── مؤقت التركيز ─────────
@@ -1026,7 +1035,13 @@ async function testPush() {
 let deferredInstall; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
 
 // ───────── الأحداث ─────────
-function toast(m) { const t = $('#toast'); t.innerHTML = `<div>${esc(m)}</div>`; }
+function toast(m) { const t = $('#toast'); clearTimeout(toast.k); t.innerHTML = `<div>${esc(m)}</div>`; }
+function toastUndo(m, undo) {
+  const t = $('#toast'); clearTimeout(toast.k);
+  t.innerHTML = `<div class="undo"><span>${esc(m)}</span><button type="button">تراجع</button></div>`;
+  t.querySelector('button').onclick = () => { t.innerHTML = ''; undo(); };
+  toast.k = setTimeout(() => { t.innerHTML = ''; }, 5000);
+}
 const ACT = {
   done: (d, el) => { closeSheet(); completeTask(d.id, el.closest('.task,.relic,.prio')); },
   'done-prio': (d, el) => completeTask(d.id, el.closest('.prio')),
@@ -1097,7 +1112,7 @@ const ACT = {
   'rm-device': async d => { if (!confirm('إلغاء ربط هالجهاز؟')) return; await api('device_remove', { id: d.id }); loadPairs(); },
   'new-list': () => { sheet(`<h2>قائمة بموعد نهائي</h2><label class="field"><span>اسمها (مثلاً: قبل السفر)</span><input class="input" id="l-t" autofocus></label><label class="field"><span>الموعد النهائي</span><input class="input" type="date" id="l-d" value="${addDays(today(), 7)}"></label><button class="btn primary block" data-act="save-list">اعملها</button>`); },
   'save-list': () => { const t = $('#l-t').value.trim(); if (!t) return; put('tasks', { kind: 'list', title: t, due: $('#l-d').value, track: 'personal' }); closeSheet(); location.hash = '#/track/personal'; render(); },
-  'list-add': d => { const i = $('#li-' + d.id), v = i && i.value.trim(); if (!v) return; put('tasks', { title: v, track: 'personal', listId: d.id, stage: 'جاهز', diff: 1, due: (DB.items.tasks[d.id] || {}).due || '' }); render(); },
+  'list-add': d => { const i = $('#li-' + d.id), v = i && i.value.trim(); if (!v) return; put('tasks', { title: v, track: 'personal', listId: d.id, stage: 'جاهز', diff: 1, due: (DB.items.tasks[d.id] || {}).due || '' }); render(); const n = $('#li-' + d.id); if (n) n.focus(); },
   'list-due': (d, el) => { const l = DB.items.tasks[d.id]; l.due = el.value; put('tasks', l); listItems(l.id).filter(t => !t.doneAt).forEach(t => { t.due = el.value; put('tasks', t); }); toast('تغيّر الموعد ✓'); render(); },
   'list-archive': d => { const l = DB.items.tasks[d.id]; l.archivedAt = Date.now(); put('tasks', l); const done = listItems(l.id).filter(t => t.doneAt).length; if (done && done === listItems(l.id).length) titleCard('قائمة انقفلت', '«' + l.title + '» خلصت كلها 🏁'); else toast('انأرشفت'); render(); },
   'list-unarchive': d => { const l = DB.items.tasks[d.id]; l.archivedAt = null; put('tasks', l); render(); },
@@ -1214,7 +1229,7 @@ if (window.visualViewport) {
   visualViewport.addEventListener('resize', kbFix); visualViewport.addEventListener('scroll', kbFix);
 }
 function boot() {
-  loadDB(); applyTheme(); seedIdeas(); seedPersonal();
+  loadDB(); applyTheme(); seedIdeas(); seedPersonal(); if (PREVIEW) seedPreviewPosts();
   if (PREVIEW) { document.body.classList.add('is-preview'); document.body.insertAdjacentHTML('afterbegin', '<div class="preview-bar" role="status">معاينة للقراءة فقط: بيانات تجريبية، وما في شي بينحفظ ولا بيتزامن</div>'); }
   document.body.insertAdjacentHTML('beforeend', '<div id="sheet-bg"></div><div id="sheet" role="dialog"></div><div id="toast" aria-live="polite"></div>');
   $('#sheet-bg').onclick = closeSheet; $('#fab').onclick = fabSheet;
