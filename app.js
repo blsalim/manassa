@@ -3,7 +3,9 @@
 'use strict';
 const CFG = window.MANASSA || {};
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const API = LOCAL ? '/api' : CFG.API;
+const PREVIEW = /[?&]preview=1\b/.test(location.search);
+const LS = PREVIEW ? (() => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; })() : window.localStorage;
+const API = PREVIEW ? '' : LOCAL ? '/api' : CFG.API;
 const COLS = ['tasks', 'ideas', 'inbox', 'numbers', 'subs', 'settings', 'seasons'];
 const DAY = 864e5;
 const $ = (s, r = document) => r.querySelector(s);
@@ -25,17 +27,17 @@ const trackOf = id => TRACKS.find(t => t.id === id) || TRACKS[4];
 const tintStyle = id => `--tint:${trackOf(id).color}`;
 
 // ───────── التخزين المحلي + المزامنة ─────────
-let TOKEN = localStorage.getItem('m.token') || '';
+let TOKEN = LS.getItem('m.token') || '';
 const DB = { rev: 0, items: {}, pending: {}, lastSync: 0 };
 function loadDB() {
-  try { Object.assign(DB, JSON.parse(localStorage.getItem('m.db') || '{}')); } catch (e) {}
+  try { Object.assign(DB, JSON.parse(LS.getItem('m.db') || '{}')); } catch (e) {}
   COLS.forEach(c => DB.items[c] = DB.items[c] || {});
   const cut = Date.now() - 45 * DAY;
   ['tasks', 'ideas'].forEach(c => Object.values(DB.items[c]).forEach(t => {
     if ((t.deleted || t.doneAt || t.status === 'dismissed') && (t.updatedAt || 0) < cut && !DB.pending[c + ':' + t.id]) delete DB.items[c][t.id];
   }));
 }
-let saveT; function saveDB() { clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem('m.db', JSON.stringify(DB)), 60); }
+let saveT; function saveDB() { clearTimeout(saveT); saveT = setTimeout(() => LS.setItem('m.db', JSON.stringify(DB)), 60); }
 const all = col => Object.values(DB.items[col] || {}).filter(x => !x.deleted && !(col === 'tasks' && x.kind === 'list'));
 const lists = () => Object.values(DB.items.tasks || {}).filter(x => x.kind === 'list' && !x.deleted);
 const listItems = id => all('tasks').filter(t => t.listId === id);
@@ -49,6 +51,7 @@ function setS(patch) { put('settings', Object.assign({ id: 'main' }, DB.items.se
 const quiet = () => S().quiet;
 
 async function api(action, body) {
+  if (PREVIEW) throw { error: 'preview' };
   if (!API) throw { error: 'no_api' };
   const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({}, body || {}, { action, token: TOKEN })) });
   const j = await r.json();
@@ -88,10 +91,25 @@ function netState(s) {
 // ───────── الموظفين (حالة مباشرة) ─────────
 let AG_SIG = '';
 let AG = { agents: {}, runs: [], catalog: [], worker: null, rawi: null, time: Date.now() };
-try { AG = Object.assign(AG, JSON.parse(localStorage.getItem('m.ag') || '{}')); } catch (e) {}
+try { AG = Object.assign(AG, JSON.parse(LS.getItem('m.ag') || '{}')); } catch (e) {}
 async function pollAgents() {
   if (!TOKEN || document.hidden) return;
-  try { const r = await api('agents'); if (r.ok) { r.skew = Date.now() - r.time; const sig = JSON.stringify([r.agents, r.runs, r.catalog, r.rawi && r.rawi.scannedAt, !!(r.worker && Date.now() - r.skew - r.worker.at < 90e3)]); const changed = sig !== AG_SIG; AG_SIG = sig; AG = r; localStorage.setItem('m.ag', JSON.stringify(r)); if (changed) softRender(); } } catch (e) { console.warn('poll', e); }
+  try { const r = await api('agents'); if (r.ok) { r.skew = Date.now() - r.time; const sig = JSON.stringify([r.agents, r.runs, r.catalog, r.rawi && r.rawi.scannedAt, !!(r.worker && Date.now() - r.skew - r.worker.at < 90e3)]); const changed = sig !== AG_SIG; AG_SIG = sig; AG = r; LS.setItem('m.ag', JSON.stringify(r)); if (changed) softRender(); } } catch (e) { console.warn('poll', e); }
+}
+
+// وضع المعاينة: بيانات تجريبية بالذاكرة بس، بدون خادم ولا حفظ
+if (PREVIEW) {
+  const t = Date.now(), m = 6e4;
+  AG = { time: t, skew: 0, worker: { at: t }, catalog: [], rawi: null,
+    agents: { general: { state: 'working' }, 'rokn-analyst': { state: 'waiting_approval' }, creative: { state: 'done' }, 'shai-studio': { state: 'failed' } },
+    runs: [
+      { id: 'demo-3', agent: 'creative', title: '10 أفكار بوستات لشاي مرعي', state: 'done', startedAt: t - 26 * 36e5, endedAt: t - 26 * 36e5 + 11 * m, cost: 0.84, tokens: 61000, result: 'جهّزت 10 أفكار، وانحفظت بالأفكار.', log: [{ t: t - 26 * 36e5, k: 'start', s: 'بلّش' }, { t: t - 26 * 36e5 + 11 * m, k: 'done', s: 'خلّص' }] },
+      { id: 'demo-4', agent: 'shai-studio', title: 'تصدير قالب بوست الشهر', state: 'failed', startedAt: t - 5 * 36e5, endedAt: t - 5 * 36e5 + 2 * m, cost: 0.05, error: 'الملف «قالب-ديسمبر.psd» مش موجود بالمجلد', log: [{ t: t - 5 * 36e5, k: 'read', s: 'بيدوّر على القالب' }, { t: t - 5 * 36e5 + 2 * m, k: 'warn', s: 'فشل: الملف مش موجود' }] },
+      { id: 'demo-2', agent: 'rokn-analyst', title: 'تحليل أرقام الأسبوع', state: 'waiting_approval', startedAt: t - 40 * m, endedAt: t - 31 * m, cost: 0.42, tokens: 38000, blockReason: 'بدي موافقتك أبعت الملخّص لفريق ركن الحلويات', result: 'الوصول ▲12٪، الطلبات ▼4٪. أقوى بوست: الكنافة الجمعة.', log: [{ t: t - 40 * m, k: 'read', s: 'قرأ أرقام الأسبوع' }, { t: t - 33 * m, k: 'write', s: 'كتب الملخّص' }, { t: t - 31 * m, k: 'ask', s: 'ناطر موافقتك' }] },
+      { id: 'demo-1', agent: 'general', title: 'ترتيب ملاحظات البورتفوليو', state: 'working', startedAt: t - 4 * m, lastEventAt: t - 20e3, now: 'بيرتّب الملاحظات حسب الأهمية', stepIndex: 2, stepTotal: 4, log: [{ t: t - 4 * m, k: 'start', s: 'بلّش' }, { t: t - 3 * m, k: 'read', s: 'قرأ ملف الملاحظات' }, { t: t - 20e3, k: 'write', s: 'بيكتب «ترتيب-البورتفوليو.md»' }] }
+    ] };
+  AG.agents.general.now = 'بيرتّب الملاحظات حسب الأهمية';
+  setInterval(() => { AG.worker.at = Date.now(); }, 15e3);
 }
 const crew = () => (AG.catalog && AG.catalog.length ? AG.catalog : DEFAULT_CREW);
 const workerOnline = () => AG.worker && (Date.now() - (AG.skew || 0) - AG.worker.at) < 90e3;
@@ -107,7 +125,7 @@ async function sendCmd(kind, agent, text, extra) {
     if (!r.ok) throw r;
     toast(kind === 'run' || kind === 'ideas' ? 'وصل الأمر للطاقم ✓' : 'تم ✓');
     setTimeout(pollAgents, 1500); return r.command;
-  } catch (e) { toast('ما وصل الأمر: ' + (e.error === 'no_api' ? 'الخادم مش مضبوط' : 'تأكد من النت')); }
+  } catch (e) { toast('ما وصل الأمر: ' + (e.error === 'preview' ? 'هاي معاينة، الأوامر معطّلة' : e.error === 'no_api' ? 'الخادم مش مضبوط' : 'تأكد من النت')); }
 }
 
 // ───────── الألعاب الذكية ─────────
@@ -213,7 +231,7 @@ function renderTabs() {
   const r = route().name, waiting = crew().filter(a => agentState(a.id) === 'waiting_approval').length;
   const on = n => n === r || (n === 'tracks' && r === 'track') || (n === 'crew' && (r === 'agent' || r === 'run'));
   $('#tabs').innerHTML = TABS.map(([n, ic]) => `<a href="#/${n}" class="${on(n) ? 'on' : ''}"><span class="ic">${ic}</span>${W(n)}${n === 'crew' && waiting ? `<span class="badge">${waiting}</span>` : ''}</a>`).join('')
-    + `<a href="#/more" class="${['more', 'digs', 'stats', 'inbox', 'settings', 'numbers'].includes(r) ? 'on' : ''}"><span class="ic">☰</span>${W('more')}</a>`;
+    + `<a href="#/more" class="${['more', 'digs', 'stats', 'inbox', 'settings', 'numbers', 'review', 'usage'].includes(r) ? 'on' : ''}"><span class="ic">☰</span>${W('more')}</a>`;
 }
 let lastRoute = '';
 function render() {
@@ -240,7 +258,7 @@ function softRender() {
   for (const id in keep) { const i = document.getElementById(id); if (i && !i.value) i.value = keep[id]; }
   const nl = $('.log'); if (nl) nl.scrollTop = atEnd ? nl.scrollHeight : logTop;
 }
-const LOCAL_TOKENLESS = () => false;
+const LOCAL_TOKENLESS = () => PREVIEW;
 function afterRender(r) {
   const tl = $('.tl'); if (tl && !tl.dataset.done) { tl.dataset.done = 1; }
   const lg = $('.log'); if (lg && !lg.dataset.init) { lg.dataset.init = 1; lg.scrollTop = lg.scrollHeight; }
@@ -283,13 +301,13 @@ VIEWS.home = function () {
   const tt = todayTasks(), open = tt.filter(t => !t.doneAt), done = tt.filter(t => t.doneAt);
   const hour = d.getHours(), greet = hour < 12 ? 'صباح الخير' : hour < 18 ? 'نهارك سعيد' : 'مساء الخير';
   const cr = creditInfo(), st = streak();
-  const planned = localStorage.getItem('m.plan') === td || tt.length > 0;
+  const planned = LS.getItem('m.plan') === td || tt.length > 0;
   const seg = i => { const t = tt[i]; return t && t.doneAt ? 1 : (planned && i === 0 ? .15 : 0); };
   const waiting = AG.runs.filter(r => r.state === 'waiting_approval');
   const sugg = open.length < 3 ? suggestions() : [];
   const heavy = heavyTask(), digs = openTasks().filter(isDig);
   const season = upcomingSeasons().find(x => x.d >= td) || upcomingSeasons()[0];
-  const pushOK = localStorage.getItem('m.push') === '1' && 'Notification' in window && Notification.permission === 'granted';
+  const pushOK = LS.getItem('m.push') === '1' && 'Notification' in window && Notification.permission === 'granted';
   return `
   <div class="slate"><div class="clapmini"><b>${doy}</b></div>
     <div class="grow"><h1>${greet} ${W('you')}</h1><div class="muted small">${esc(fmtDate(td))} · ${W('scene')} <bdi class="mono">${doy}</bdi> · ${done.length}/${Math.max(3, tt.length)}</div></div>
@@ -298,6 +316,7 @@ VIEWS.home = function () {
     <div class="credit"><div class="ring-wrap" style="width:28px;height:28px"><div class="ring" style="--p:${cr.p};width:28px;--tint:var(--accent)"></div></div><span>باقي لـ 8: ${cr.txt}</span></div></div></div>
   ${activeLists().filter(l => listUrgency(l).lvl >= 1).slice(0, 2).map(l => `<a href="#/track/personal" style="text-decoration:none;display:block">${listCard(l, true)}</a>`).join('')}
   ${!pushOK ? `<div class="banner info"><span>🔔</span><span class="grow">الإشعارات مش مفعّلة على هالجهاز.</span><a class="btn sm" href="#/settings">فعّلها</a></div>` : ''}
+  ${weekStrip()}
   <div class="daybar">${[0, 1, 2].map(i => `<i style="--f:${seg(i)}"></i>`).join('')}</div>
   ${timeline()}
   <div class="section-h"><h2>${W('today')}</h2><span class="faint small">${st ? '🔥 ' + st + ' يوم' : ''}</span></div>
@@ -364,7 +383,7 @@ VIEWS.track = function (id) {
   const doneN = all('tasks').filter(t => t.track === tr.id && t.doneAt).length;
   const agent = crew().find(a => a.id === tr.agent);
   const extra = { sweets: `<a class="btn sm" href="#/numbers">📈 التقارير والأرقام</a>`, rawi: `<a class="btn sm" href="#/agent/rawi-producer">🎞 خط الإنتاج</a>`, shai: `<button class="btn sm" data-act="ideas-for" data-track="shai">✨ اطلب أفكار وتطوير</button>`, ideas: `<a class="btn sm" href="#/ideas">💡 صندوق الأفكار</a>` }[tr.id] || '';
-  return `<div class="topbar"><a class="icon-btn" href="#/tracks">→</a><div class="grow"><div class="title">${esc(tr.name)}</div><div class="faint small">${esc(tr.region)}</div></div>${agent ? avatar(agent, 44) : ''}</div>
+  return `<div class="topbar"><a class="icon-btn" href="#/tracks" aria-label="رجوع">→</a><div class="grow"><div class="title">${esc(tr.name)}</div><div class="faint small">${esc(tr.region)}</div></div>${agent ? avatar(agent, 44) : ''}</div>
   <div class="row wrap" style="margin-bottom:12px">${extra}<button class="btn sm" data-act="new-task" data-track="${tr.id}">+ مهمة</button></div>
   <div class="chips" style="margin-bottom:12px"><button class="chip ${!sec ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="">الكل</button>${tr.sections.map(s => `<button class="chip ${sec === s ? 'on' : ''}" data-act="sec" data-track="${tr.id}" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   <div class="board">${STAGES.map(s => { const c = ts.filter(t => (t.stage || 'جاهز') === s); return `<div class="col"><h3><span>${s}</span><span class="mono">${c.length}</span></h3>${c.map(t => taskCard(t)).join('') || `<div class="faint tiny" style="padding:6px">فاضي</div>`}</div>`; }).join('')}</div>
@@ -392,7 +411,7 @@ function listCard(l, compact) {
 function personalView() {
   const tr = trackOf('personal'), act = activeLists(), arch = lists().filter(l => l.archivedAt).sort((a, b) => b.archivedAt - a.archivedAt);
   const loose = all('tasks').filter(t => t.track === 'personal' && !t.listId && !t.doneAt);
-  return `<div class="topbar"><a class="icon-btn" href="#/tracks">→</a><div class="grow"><div class="title">${esc(tr.name)}</div><div class="faint small">${esc(tr.region)}</div></div><button class="btn sm primary" data-act="new-list">+ قائمة بموعد</button></div>
+  return `<div class="topbar"><a class="icon-btn" href="#/tracks" aria-label="رجوع">→</a><div class="grow"><div class="title">${esc(tr.name)}</div><div class="faint small">${esc(tr.region)}</div></div><button class="btn sm primary" data-act="new-list">+ قائمة بموعد</button></div>
   <p class="muted small">لأي حدث مؤقت (سفر، مناسبة، تجديد أوراق): قائمة إلها موعد نهائي، التذكير بيزيد كل ما قرب الموعد، ولما تخلص بتنأرشف.</p>
   ${act.map(l => listCard(l)).join('') || '<div class="empty">ما في قوائم شغّالة. اعمل وحدة لأول حدث جاي.</div>'}
   ${loose.length ? `<div class="section-h"><h2>شغلات شخصية بدون قائمة</h2></div>${loose.map(t => taskCard(t)).join('')}` : ''}
@@ -400,7 +419,7 @@ function personalView() {
 }
 VIEWS.crew = function () {
   const on = workerOnline(), w = AG.worker;
-  return `<div class="topbar"><div class="title grow">${W('crew')}</div><button class="icon-btn" data-act="refresh-ag">↻</button></div>
+  return `<div class="topbar"><div class="title grow">${W('crew')}</div><button class="icon-btn" data-act="refresh-ag" aria-label="تحديث">↻</button></div>
   <div data-live="crew-list">
   ${on ? `<div class="banner info" style="--warn:var(--ok)">💻 اللابتوب متصل · آخر نبضة ${ago(w.at + (AG.skew || 0))}${S().workerPaused ? ' · <b>الطاقم موقوف مؤقتاً</b>' : ''}</div>`
     : `<div class="banner">⚠ اللابتوب مش متصل${w ? ' من ' + ago(w.at + (AG.skew || 0)) : ''}. الأوامر بتستنى بالدور وبتمشي لما يرجع.</div>`}
@@ -422,7 +441,7 @@ function nextNotifText() {
 VIEWS.agent = function (id) {
   const a = crew().find(x => x.id === id); if (!a) return `<div class="empty">ما لقيت هالموظف.</div>`;
   const s = agentState(id), runs = AG.runs.filter(r => r.agent === id), run = runs.slice(-1)[0];
-  return `<div class="topbar"><a class="icon-btn" href="#/crew">→</a>${avatar(a, 44)}<div class="grow"><div class="title">${esc(a.name)}</div><div class="faint small">${esc(a.role || '')}</div></div><span class="state-chip" data-s="${s}" data-live="chip"><i></i>${STATE_NAME[s]}</span></div>
+  return `<div class="topbar"><a class="icon-btn" href="#/crew" aria-label="رجوع">→</a>${avatar(a, 44)}<div class="grow"><div class="title">${esc(a.name)}</div><div class="faint small">${esc(a.role || '')}</div></div><span class="state-chip" data-s="${s}" data-live="chip"><i></i>${STATE_NAME[s]}</span></div>
   <div data-live="run">${run ? runPanel(run, a) : `<div class="card"><div class="faint">«هلأ»</div><div class="nowline">ما في شغل حالياً. كلّفه بشي من تحت.</div></div>`}</div>
   ${id === 'rawi-producer' ? `<div data-live="rawi">${rawiPipeline()}</div>` : ''}
   <div class="section-h"><h2>➕ كلّفه</h2></div>
@@ -469,7 +488,7 @@ VIEWS.run = function (id) {
   if (!FULLRUN[id]) { api('run', { runId: id }).then(j => { if (j.ok) { FULLRUN[id] = j.run; softRender(); } }); }
   const full = FULLRUN[id] || r; if (!full) return `<div class="empty">بحمّل…</div>`;
   const a = crew().find(x => x.id === full.agent) || { name: full.agent };
-  return `<div class="topbar"><a class="icon-btn" href="#/agent/${full.agent}">→</a><div class="grow"><div class="title ellipsis">${esc(full.title)}</div><div class="faint small">${esc(a.name)} · ${STATE_NAME[full.state] || ''}</div></div></div>
+  return `<div class="topbar"><a class="icon-btn" href="#/agent/${full.agent}" aria-label="رجوع">→</a><div class="grow"><div class="title ellipsis">${esc(full.title)}</div><div class="faint small">${esc(a.name)} · ${STATE_NAME[full.state] || ''}</div></div></div>
   ${full.result ? `<div class="card result">${esc(full.result)}</div>` : ''}
   <div class="section-h"><h2>السجل الكامل</h2></div><div class="card log" style="max-height:none">${(full.log || []).map(l => `<div class="ln"><span class="t">${hhmm(l.t)}</span><span class="k">${KIND_ICON[l.k] || '·'}</span><span class="grow">${esc(l.s)}</span></div>`).join('')}</div>`;
 };
@@ -585,8 +604,8 @@ VIEWS.stats = function () {
   <div class="section-h"><h2>المستويات</h2></div><div class="card bars">${TRACKS.map(t => { const x = trackXP(t.id), l = levelOf(x); return `<div class="b" style="--tint:${t.color}"><span style="width:110px" class="ellipsis">${esc(t.name)}</span><i style="width:${Math.max(4, x / maxX * 100) * .55}%"></i><span class="faint">${esc(l.name)} · ${x}</span></div>`; }).join('')}</div>
   ${Object.keys(reasons).length ? `<div class="section-h"><h2>ليش بأجّل؟</h2></div><div class="card bars">${Object.entries(reasons).sort((a, b) => b[1] - a[1]).map(([r, n]) => `<div class="b" style="--tint:var(--dust)"><span style="width:110px">${esc(r)}</span><i style="width:${n * 12}px"></i><span class="faint">${n}</span></div>`).join('')}</div>` : ''}
   <div class="section-h"><h2>الشارات</h2></div><div class="bento">${B.map(([i, n, d, ok]) => `<div class="badge-c ${ok ? '' : 'locked'}"><span style="font-size:26px">${i}</span><div><b>${n}</b><div class="faint tiny">${d}</div></div></div>`).join('')}</div>
-  <div class="section-h"><h2>ملخّص الموسم الأسبوعي</h2><span class="soon">جاي قريباً</span></div>
-  <div class="section-h"><h2>استهلاك الرصيد ومساحة الدرايف</h2><span class="soon">جاي قريباً</span></div>`;
+  <div class="section-h"><h2>ملخّص الموسم الأسبوعي</h2><button class="btn sm" data-act="copy-summary">انسخ</button></div>${summaryCard()}
+  <div class="section-h"><h2>استهلاك الرصيد</h2><a href="#/usage">التفاصيل</a></div>${usageMini()}`;
 };
 
 // التقارير والأرقام (ركن الحلويات)
@@ -595,7 +614,7 @@ VIEWS.numbers = function () {
   const F = [['reach', 'الوصول'], ['engagement', 'التفاعل'], ['orders', 'الطلبات'], ['sales', 'المبيعات'], ['followers', 'المتابعين']];
   const prevOf = n => ns.find(x => x !== n && x.period === n.period && (x.date || '') < (n.date || ''));
   const delta = (a, b) => { if (b == null || b === '' || a == null || a === '' || !+b) return ''; const p = Math.round((a - b) / b * 100); return `<span class="tiny" style="color:${p >= 0 ? 'var(--ok)' : 'var(--warn)'}">${p >= 0 ? '▲' : '▼'}${Math.abs(p)}%</span>`; };
-  return `<div class="topbar"><a class="icon-btn" href="#/track/sweets">→</a><div class="title grow">التقارير والأرقام</div><button class="btn sm primary" data-act="new-number">+ أرقام</button></div>
+  return `<div class="topbar"><a class="icon-btn" href="#/track/sweets" aria-label="رجوع">→</a><div class="title grow">التقارير والأرقام</div><button class="btn sm primary" data-act="new-number">+ أرقام</button></div>
   <p class="muted small">ركن الحلويات: أدخل الأرقام يدوي أو ارفع صورة من لوحة الإحصائيات. المقارنة بتطلع لحالها مع الفترة اللي قبل.</p>
   ${ns.map(n => { const p = prevOf(n); return `<div class="card" style="margin-bottom:10px;--tint:${trackOf('sweets').color}"><div class="row between"><b>${esc(n.label || n.period)}</b><span class="faint small">${esc(n.period)} · ${esc(n.date)}</span></div>
     <div class="bento" style="grid-template-columns:repeat(auto-fill,minmax(100px,1fr));margin-top:10px;gap:8px">${F.filter(([k]) => n[k] !== '' && n[k] != null).map(([k, l]) => `<div><div class="faint tiny">${l}</div><b class="mono">${Number(n[k]).toLocaleString('en')}</b> ${p ? delta(+n[k], p[k]) : ''}</div>`).join('')}</div>
@@ -612,9 +631,9 @@ VIEWS.inbox = function () {
 };
 
 VIEWS.more = function () {
-  const items = [['digs', '⛏', W('digs')], ['stats', '📊', W('stats')], ['numbers', '📈', 'تقارير ركن الحلويات'], ['inbox', '🔔', W('inbox')], ['settings', '⚙', W('settings')]];
+  const items = [['review', '🗓', 'المراجعة الأسبوعية'], ['digs', '⛏', W('digs')], ['stats', '📊', W('stats')], ['usage', '⚡', 'استهلاك الرصيد'], ['numbers', '📈', 'تقارير ركن الحلويات'], ['inbox', '🔔', W('inbox')], ['settings', '⚙', W('settings')]];
   return `<div class="topbar"><div class="title grow">${W('more')}</div></div><div class="tgrid">${items.map(([h, i, n]) => `<a class="tcard press" href="#/${h}" style="--tint:var(--accent)"><h2>${i} ${esc(n)}</h2></a>`).join('')}
-  <div class="tcard" style="--tint:var(--line)"><h2>💰 الماليات</h2><span class="soon">جاي قريباً</span></div><div class="tcard" style="--tint:var(--line)"><h2>🗓 المراجعة الأسبوعية</h2><span class="soon">جاي قريباً</span></div></div>`;
+  <div class="tcard" style="--tint:var(--line)"><h2>💰 الماليات</h2><span class="soon">جاي قريباً</span></div></div>`;
 };
 
 VIEWS.settings = function () {
@@ -624,9 +643,9 @@ VIEWS.settings = function () {
   return `<div class="topbar"><div class="title grow">${W('settings')}</div></div>
   <div class="card stack"><h2>🔔 الإشعارات</h2>
     ${ios && !standalone ? `<div class="banner">على الآيفون: الإشعارات بتشتغل بس بعد ما تضيف المنصة للشاشة الرئيسية (زر المشاركة ← «إضافة إلى الشاشة الرئيسية») وبـ iOS 16.4 أو أحدث.</div>` : ''}
-    <div class="row wrap"><span class="grow small">الحالة: ${perm === 'granted' && localStorage.getItem('m.push') === '1' ? '✅ شغّالة على هالجهاز' : perm === 'denied' ? '⛔ مرفوضة. فعّلها من إعدادات الجهاز للمتصفح' : '⚠ مش مفعّلة'}</span>
+    <div class="row wrap"><span class="grow small">الحالة: ${perm === 'granted' && LS.getItem('m.push') === '1' ? '✅ شغّالة على هالجهاز' : perm === 'denied' ? '⛔ مرفوضة. فعّلها من إعدادات الجهاز للمتصفح' : '⚠ مش مفعّلة'}</span>
       <button class="btn sm primary" data-act="enable-push">فعّل</button><button class="btn sm" data-act="test-push">جرّب إشعار</button></div>
-    ${row('morning', 'بداية اليوم')}${row('evening', 'شو ضل وشو المهم')}${row('night', 'إنهاء اليوم وتجهيز بكرا')}${row('monthly', 'أول كل شهر: المواسم')}
+    ${row('morning', 'بداية اليوم')}${row('evening', 'شو ضل وشو المهم')}${row('night', 'إنهاء اليوم وتجهيز بكرا')}${row('weekly', 'كل خميس: المراجعة الأسبوعية')}${row('monthly', 'أول كل شهر: المواسم')}
     <label class="row" style="padding-top:8px"><input type="checkbox" data-act="notif-on" data-k="instant" ${n.instant.on ? 'checked' : ''}> فوري: موظف خلّص أو ناطر موافقتك</label>
     <div class="faint tiny">التوقيتات بتسري فوراً. اللي بيرسل الإشعارات هو المراقب على اللابتوب.</div></div>
   <div class="card stack" style="margin-top:12px"><h2>🎨 الشكل</h2>
@@ -652,12 +671,101 @@ async function loadPairs() {
 }
 
 // ───────── الربط ─────────
+
+// ───────── المراجعة الأسبوعية + الملخّص + الرصيد ─────────
+// الأسبوع بيبلّش السبت. من الخميس وطالع المراجعة بتخطط للأسبوع الجاي.
+function weekStart(s) { const d = parseD(s); return addDays(s, -((d.getDay() + 1) % 7)); }
+const planKey = () => weekStart(addDays(today(), 2));
+function weekPlan() { const w = S().week; return w && w.key === planKey() ? w : null; }
+function weekStrip() {
+  const w = weekPlan(); if (!w || !(w.pri || []).filter(Boolean).length) return '';
+  return '<a class="weekstrip" href="#/review"><span class="faint tiny">أولويات الأسبوع</span>' + w.pri.filter(Boolean).map((p, i) => '<span class="chip"><b class="mono">' + (i + 1) + '</b> ' + esc(p) + '</span>').join('') + '</a>';
+}
+function weekStats(from, to) {
+  const ts = Object.values(DB.items.tasks).filter(t => !t.deleted && t.kind !== 'list');
+  const done = ts.filter(t => t.doneAt && t.doneAt >= from && t.doneAt < to);
+  const runs = (AG.runs || []).filter(r => (r.startedAt || 0) >= from && (r.startedAt || 0) < to);
+  return { done, runs };
+}
+function weekSummary() {
+  const now = Date.now(), a = weekStats(now - 7 * DAY, now), b = weekStats(now - 14 * DAY, now - 7 * DAY);
+  const n = a.done.length, p = b.done.length, td = today();
+  const byDay = {}; a.done.forEach(t => { const k = ymd(new Date(t.doneAt)); byDay[k] = (byDay[k] || 0) + 1; });
+  const best = Object.entries(byDay).sort((x, y) => y[1] - x[1])[0];
+  const byTr = {}; a.done.forEach(t => byTr[t.track] = (byTr[t.track] || 0) + 1);
+  const topTr = Object.entries(byTr).sort((x, y) => y[1] - x[1])[0];
+  const digs = a.done.filter(t => t.wasDig).length, late = all('tasks').filter(t => !t.doneAt && t.due && t.due < td).length;
+  const rd = a.runs.filter(r => r.state === 'done').length, rf = a.runs.filter(r => r.state === 'failed').length;
+  const next = upcomingSeasons().find(s => s.d >= td);
+  const L = ['🎬 ملخّص الأسبوع (' + fmtDate(addDays(td, -6)) + ' ← ' + fmtDate(td) + ')'];
+  L.push('خلّصت ' + n + ' مهمة' + (p ? (n >= p ? ' ▲ أكثر من الأسبوع الماضي (' + p + ')' : ' ▼ أقل من الأسبوع الماضي (' + p + ')') : '') + '.');
+  if (best) L.push('أقوى يوم: ' + fmtDate(best[0]) + ' (' + best[1] + ').');
+  if (topTr) L.push('أكثر مسار اشتغلت عليه: ' + trackOf(topTr[0]).name + ' (' + topTr[1] + ').');
+  if (digs) L.push('⛏ طلّعت ' + digs + ' من الحفريات.');
+  if (a.runs.length) L.push('👥 الطاقم: ' + rd + ' خلّص' + (rf ? '، ' + rf + ' فشل' : '') + ' من ' + a.runs.length + ' تشغيل.');
+  if (late) L.push('⚠ ' + late + ' مهمة فات موعدها.');
+  L.push('🔥 السلسلة: ' + streak() + ' يوم.');
+  if (next) L.push('🪐 الموسم الجاي: ' + next.n + ' (' + fmtDate(next.d) + ').');
+  return L;
+}
+function summaryCard() { const L = weekSummary(); return '<div class="card summary"><b>' + esc(L[0]) + '</b>' + L.slice(1).map(l => '<div class="small">' + esc(l) + '</div>').join('') + '</div>'; }
+
+VIEWS.review = function () {
+  const td = today(), now = Date.now(), from = now - 7 * DAY, w = weekPlan() || {}, pri = (w.pri || []).concat(['', '', '']).slice(0, 3);
+  const key = planKey(), nextWeek = key > weekStart(td);
+  const newIdeas = all('ideas').filter(i => !i.status || i.status === 'new').length, unread = all('inbox').filter(i => !i.read).length;
+  const ts = all('tasks'), seasons = upcomingSeasons().filter(s => s.d <= addDays(td, 42));
+  const bad = (AG.runs || []).filter(r => (r.startedAt || 0) >= from && ['failed', 'stopped', 'waiting_approval', 'blocked'].includes(r.state));
+  const digs = openTasks().filter(isDig);
+  const step = (n, title, body) => '<div class="card rv"><div class="row"><span class="rv-n">' + n + '</span><h2 class="grow">' + title + '</h2></div>' + body + '</div>';
+  const trRows = TRACKS.map(tr => { const mine = ts.filter(t => t.track === tr.id), done = mine.filter(t => t.doneAt && t.doneAt >= from).length, late = mine.filter(t => !t.doneAt && t.due && t.due < td).length, open = mine.filter(t => !t.doneAt).length;
+    return (done || late || open) ? '<a class="rv-tr" href="#/track/' + tr.id + '" style="--tint:' + tr.color + '"><i class="dot"></i><span class="grow ellipsis">' + esc(tr.name) + '</span><span class="chip">✓ ' + done + '</span>' + (late ? '<span class="chip" style="color:var(--warn)">⚠ ' + late + '</span>' : '') + '<span class="faint small">' + open + ' مفتوحة</span></a>' : ''; }).join('');
+  return '<div class="topbar"><a class="icon-btn" href="#/more" aria-label="رجوع">→</a><div class="title grow">المراجعة الأسبوعية</div></div>'
+  + '<p class="muted small">10 دقايق بس. ' + (nextWeek ? 'بتخطّط للأسبوع الجاي (من ' + esc(fmtDate(key)) + ').' : 'بتخطّط لهالأسبوع.') + (w.reviewedAt ? ' آخر مراجعة ' + ago(w.reviewedAt) + '.' : '') + '</p>'
+  + summaryCard()
+  + step(1, 'فضّي الصندوق', '<div class="row wrap"><a class="btn sm" href="#/ideas">💡 ' + newIdeas + ' فكرة ناطرة فرز</a><a class="btn sm" href="#/inbox">🔔 ' + unread + ' إشعار</a>' + (digs.length ? '<a class="btn sm" href="#/digs">⛏ ' + digs.length + ' مدفونة</a>' : '') + '</div>')
+  + step(2, 'كل مسار: شو خلص وشو تأخّر', trRows || '<div class="faint small">ما في مهام لسا.</div>')
+  + step(3, 'المواسم بالـ 6 أسابيع الجاية', seasons.length ? seasons.slice(0, 8).map(s => { const days = diffDays(td, s.d), lead = (window.OCC_LEAD || {})[s.s] || 0; return '<div class="rv-se"><span class="grow">' + esc(s.n) + '</span><span class="faint small">' + (days <= 0 ? '' : esc(fmtDate(s.d))) + ' · ' + (days <= 0 ? 'شغّال هلأ' : 'بعد ' + days + ' يوم') + (lead && days <= lead ? ' · <b style="color:var(--accent)">وقت التجهيز</b>' : '') + '</span></div>'; }).join('') + '<a class="small" href="#/seasons">كل المواسم</a>' : '<div class="faint small">ما في مواسم قريبة. وقت حلو للحفريات.</div>')
+  + step(4, 'الطاقم: شو علِق هالأسبوع', bad.length ? bad.map(r => '<a class="rv-tr" href="#/run/' + r.id + '"><span class="state-chip" data-s="' + r.state + '"><i></i>' + (STATE_NAME[r.state] || r.state) + '</span><span class="grow ellipsis">' + esc(r.title) + '</span></a>').join('') : '<div class="faint small">ولا تشغيل علِق ✓</div>')
+  + step(5, '3 أولويات للأسبوع', pri.map((p, i) => '<input class="input" id="wk-p' + i + '" placeholder="أولوية ' + (i + 1) + '" value="' + esc(p) + '" style="margin-top:8px">').join('') + '<button class="btn primary" style="margin-top:12px;width:100%" data-act="week-save">✓ احفظ وخلّص المراجعة</button>');
+};
+function saveWeek() {
+  const pri = [0, 1, 2].map(i => ($('#wk-p' + i) || {}).value || '').map(s => s.trim());
+  if (!pri.some(Boolean)) { toast('اكتب أولوية وحدة عالأقل'); return; }
+  setS({ week: { key: planKey(), pri, reviewedAt: Date.now() } });
+  haptic.ok(); toast('انحفظت المراجعة ✓ الأولويات بتطلع عالرئيسية'); location.hash = '#/home';
+}
+
+function usageData() {
+  const now = Date.now(), td = today(), runs = AG.runs || [];
+  const isToday = r => r.startedAt && ymd(new Date(r.startedAt)) === td, inWeek = r => (r.startedAt || 0) >= now - 7 * DAY;
+  const sum = (rs, f) => rs.reduce((s, r) => s + (+f(r) || 0), 0), mins = r => r.startedAt ? ((r.endedAt || now) - r.startedAt) / 6e4 : 0;
+  const t = runs.filter(isToday), w = runs.filter(inWeek);
+  return { t, w, cap: S().dailyRunCap, costT: sum(t, r => r.cost), costW: sum(w, r => r.cost), minW: sum(w, mins), tokW: sum(w, r => r.tokens), mins, sum };
+}
+function usageMini() {
+  const u = usageData(), f = Math.min(1, u.t.length / u.cap);
+  return '<a class="card row" href="#/usage" style="text-decoration:none;gap:14px"><div class="ring-wrap" style="width:44px;height:44px"><div class="ring" style="--p:' + Math.round(f * 100) + ';width:44px;--tint:' + (f > .8 ? 'var(--warn)' : 'var(--accent)') + '"></div></div><div class="grow"><b>' + u.t.length + ' من ' + u.cap + '</b> <span class="muted small">تشغيل اليوم</span><div class="faint small">هالأسبوع ' + u.w.length + ' تشغيل · ' + Math.round(u.minW) + ' دقيقة شغل</div></div></a>';
+}
+VIEWS.usage = function () {
+  const u = usageData(), cr = creditInfo(), f = Math.min(1, u.t.length / u.cap);
+  const rows = crew().map(a => { const rs = u.w.filter(r => r.agent === a.id); if (!rs.length) return ''; const ok = rs.filter(r => r.state === 'done').length, bad = rs.filter(r => r.state === 'failed').length;
+    return '<div class="rv-tr" style="' + tintStyle(a.track) + '"><span>' + (a.icon || '◉') + '</span><span class="grow ellipsis">' + esc(a.name) + '</span><span class="chip">' + rs.length + '</span>' + (ok ? '<span class="faint small">✓' + ok + '</span>' : '') + (bad ? '<span class="small" style="color:var(--bad)">✕' + bad + '</span>' : '') + '<span class="mono small muted" dir="ltr">' + Math.round(u.sum(rs, u.mins)) + 'د · $' + u.sum(rs, r => r.cost).toFixed(2) + '</span></div>'; }).join('');
+  return '<div class="topbar"><a class="icon-btn" href="#/more" aria-label="رجوع">→</a><div class="title grow">استهلاك الرصيد</div></div>'
+  + '<div class="bento"><div class="card stat"><div class="faint small">اليوم</div><div class="big">' + u.t.length + '<span class="faint small"> / ' + u.cap + '</span></div><div class="muted small">تشغيل (السقف من الإعدادات)</div><div class="steps" style="margin-top:8px"><i class="on" style="flex:' + Math.max(.001, f) + '"></i><i style="flex:' + Math.max(.001, 1 - f) + '"></i></div></div>'
+  + '<div class="card stat"><div class="faint small">هالأسبوع</div><div class="big">' + u.w.length + '</div><div class="muted small">' + Math.round(u.minW) + ' دقيقة شغل' + (u.tokW ? ' · ' + Math.round(u.tokW / 1000) + 'k توكن' : '') + '</div></div>'
+  + '<div class="card stat"><div class="faint small">الرصيد بيتجدّد</div><div class="big" style="font-size:22px">' + cr.txt + '</div><div class="muted small">الساعة 8 المسا</div></div></div>'
+  + '<div class="section-h"><h2>كل موظف (آخر 7 أيام)</h2></div><div class="card">' + (rows || '<div class="faint small">ما اشتغل حدا هالأسبوع.</div>') + '</div>'
+  + '<p class="faint small" style="margin-top:10px">الدولار هون رقم تقديري بيرجعه Claude (كأنه سعر الـ API)، والاشتراك ما بيخصم منه فلوس. فايدته تعرف مين الموظف الأثقل. اليوم: $' + u.costT.toFixed(2) + ' · الأسبوع: $' + u.costW.toFixed(2) + '.</p>'
+  + '<div class="section-h"><h2>مساحة الدرايف</h2><span class="soon">جاي قريباً</span></div>';
+};
+
 function viewPair() {
   let code = sessionStorage.getItem('m.pcode'), secret = sessionStorage.getItem('m.psecret');
   if (!code) { code = String(Math.floor(1000 + Math.random() * 9000)); secret = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem('m.pcode', code); sessionStorage.setItem('m.psecret', secret); }
   return `<div class="pair"><div class="logo"></div><h1>المنصة</h1><p class="muted">اربط هالجهاز مرة وحدة، وبعدها كل شي بيتزامن.</p>
     <div class="code">${code}</div>
-    <p class="small">على اللابتوب: افتح ملف <b>«ربط جهاز»</b> واكتب هالرمز.<br>أو من جهاز مربوط: الإعدادات ← الأجهزة ← وافق.</p>
+    <ol class="small" style="text-align:right;line-height:1.9;padding-inline-start:18px"><li>على اللابتوب افتح مجلد <b>المنصة</b> على سطح المكتب.</li><li>دبل كلك على <b>«ربط جهاز.cmd»</b>.</li><li>اكتب الرمز اللي فوق واضغط Enter.</li></ol><p class="faint small">أو من جهاز مربوط: الإعدادات ← الأجهزة ← وافق.</p>
     <p class="faint tiny" id="pair-st">بستنى الموافقة…</p>
     <details style="margin-top:20px;text-align:right"><summary class="faint small">عندي رمز دخول كامل</summary><div class="row" style="margin-top:8px"><input class="input grow" id="tok" type="password" placeholder="الصق الرمز هون" autocomplete="off"><button class="btn" data-act="use-token">ادخل</button></div></details></div>`;
 }
@@ -675,7 +783,7 @@ function startPairPoll() {
     } catch (e) { const el = $('#pair-st'); if (el) el.textContent = 'ما في اتصال بالخادم… بحاول كمان'; }
   }, 3000);
 }
-function setToken(t) { TOKEN = t; localStorage.setItem('m.token', t); DB.rev = 0; saveDB(); render(); doSync(); pollAgents(); }
+function setToken(t) { TOKEN = t; LS.setItem('m.token', t); DB.rev = 0; saveDB(); render(); doSync(); pollAgents(); }
 
 // ───────── الورقة السفلية ─────────
 function sheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#sheet').classList.add('on'); $('#sheet-bg').classList.add('on'); const f = $('#sheet [autofocus]'); if (f) setTimeout(() => f.focus(), 300); }
@@ -727,12 +835,12 @@ function fabSheet() {
 let focusI;
 function startFocus(id, mins) {
   const t = DB.items.tasks[id]; if (!t) return;
-  localStorage.setItem('m.timer', JSON.stringify({ id, end: Date.now() + mins * 6e4, mins }));
+  LS.setItem('m.timer', JSON.stringify({ id, end: Date.now() + mins * 6e4, mins }));
   if (!t.startedAt) { t.startedAt = Date.now(); put('tasks', t); }
   clapper(mins === 5 ? '5 دقايق' : W('start') + '!'); setTimeout(showFocus, quiet() ? 0 : 600);
 }
 function showFocus() {
-  const tm = JSON.parse(localStorage.getItem('m.timer') || 'null'); if (!tm) return;
+  const tm = JSON.parse(LS.getItem('m.timer') || 'null'); if (!tm) return;
   const t = DB.items.tasks[tm.id]; let el = $('#focus');
   if (!el) { el = document.createElement('div'); el.id = 'focus'; document.body.append(el); }
   el.innerHTML = `<div class="reels"><div class="reel"></div><div class="reel"></div></div><div class="clock" id="fclock">--:--</div><div class="ftask">${esc(t ? t.title : '')}</div>${t && t.firstStep ? `<div class="muted">أول خطوة: ${esc(t.firstStep)}</div>` : ''}
@@ -742,7 +850,7 @@ function showFocus() {
   tick(); focusI = setInterval(tick, 1000);
 }
 function endFocus(done) {
-  const tm = JSON.parse(localStorage.getItem('m.timer') || 'null'); clearInterval(focusI); localStorage.removeItem('m.timer'); const el = $('#focus'); if (el) el.remove();
+  const tm = JSON.parse(LS.getItem('m.timer') || 'null'); clearInterval(focusI); LS.removeItem('m.timer'); const el = $('#focus'); if (el) el.remove();
   if (done && tm) completeTask(tm.id, null); else render();
 }
 
@@ -789,7 +897,7 @@ async function enablePush() {
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.VAPID) });
     const j = sub.toJSON(); let h = 0; for (const c of j.endpoint) h = (h * 31 + c.charCodeAt(0)) | 0;
     put('subs', { id: 's' + (h >>> 0).toString(36), sub: j, device: navigator.userAgent.slice(0, 80), at: Date.now() });
-    localStorage.setItem('m.push', '1'); toast('الإشعارات شغّالة ✓'); render(); doSync();
+    LS.setItem('m.push', '1'); toast('الإشعارات شغّالة ✓'); render(); doSync();
   } catch (e) { toast('صار خطأ بالاشتراك: ' + e.message); }
 }
 async function testPush() {
@@ -804,7 +912,7 @@ const ACT = {
   done: (d, el) => { closeSheet(); completeTask(d.id, el.closest('.task,.relic,.prio')); },
   'done-prio': (d, el) => completeTask(d.id, el.closest('.prio')),
   edit: d => taskSheet(DB.items.tasks[d.id]),
-  pick: d => { const t = DB.items.tasks[d.id]; if (todayTasks().length >= 3) return toast('3 أولويات بالكثير. خلّص وحدة أول'); t.today = today(); put('tasks', t); localStorage.setItem('m.plan', today()); haptic.tap(); render(); },
+  pick: d => { const t = DB.items.tasks[d.id]; if (todayTasks().length >= 3) return toast('3 أولويات بالكثير. خلّص وحدة أول'); t.today = today(); put('tasks', t); LS.setItem('m.plan', today()); haptic.tap(); render(); },
   'today-toggle': d => { const t = DB.items.tasks[d.id]; if (t.today !== today() && todayTasks().length >= 3) return toast('3 أولويات بالكثير'); t.today = t.today === today() ? '' : today(); put('tasks', t); closeSheet(); render(); },
   focus: d => startFocus(d.id, 25), five: d => { closeSheet(); startFocus(d.id, 5); },
   'focus-done': () => endFocus(true), 'focus-stop': () => endFocus(false),
@@ -865,7 +973,7 @@ const ACT = {
   theme: d => { setS({ theme: d.theme }); render(); },
   toggle: (d, el) => { setS({ [d.k]: el.checked }); render(); },
   install: async () => { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } else toast(/iphone|ipad/i.test(navigator.userAgent) ? 'سفاري: زر المشاركة ← «إضافة إلى الشاشة الرئيسية»' : 'من قائمة المتصفح: «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية»'); },
-  unpair: () => { if (!confirm('أكيد بدك تفصل هالجهاز؟')) return; localStorage.removeItem('m.token'); TOKEN = ''; render(); },
+  unpair: () => { if (!confirm('أكيد بدك تفصل هالجهاز؟')) return; LS.removeItem('m.token'); TOKEN = ''; render(); },
   'approve-pair': async d => { const r = await api('pair_approve', { code: d.code }); toast(r.ok ? 'انربط ✓' : 'ما زبط'); loadPairs(); },
   'rm-device': async d => { if (!confirm('إلغاء ربط هالجهاز؟')) return; await api('device_remove', { id: d.id }); loadPairs(); },
   'new-list': () => { sheet(`<h2>قائمة بموعد نهائي</h2><label class="field"><span>اسمها (مثلاً: قبل السفر)</span><input class="input" id="l-t" autofocus></label><label class="field"><span>الموعد النهائي</span><input class="input" type="date" id="l-d" value="${addDays(today(), 7)}"></label><button class="btn primary block" data-act="save-list">اعملها</button>`); },
@@ -922,26 +1030,29 @@ document.addEventListener('pointerdown', e => { const h = e.target.closest('[dat
 
 // ───────── تشغيل ─────────
 function seedIdeas() {
-  if (localStorage.getItem('m.seeded') || !window.SEED_IDEAS) return;
+  if (LS.getItem('m.seeded') || !window.SEED_IDEAS) return;
   // updatedAt=1: أي تعديل حقيقي من جهاز ثاني بيربح، فما بتتكرر ولا بترجع فكرة انرفضت
   window.SEED_IDEAS.forEach(i => { if (DB.items.ideas[i.id]) return; const o = Object.assign({ status: 'new', source: 'ai', col: 'ideas', createdAt: Date.now(), updatedAt: 1 }, i); DB.items.ideas[i.id] = o; DB.pending['ideas:' + i.id] = o; });
   saveDB();
-  localStorage.setItem('m.seeded', '1');
+  LS.setItem('m.seeded', '1');
 }
 function seedPersonal() {
-  if (localStorage.getItem('m.seeded.p1')) return;
+  if (LS.getItem('m.seeded.p1')) return;
   const add = o => { if (DB.items.tasks[o.id]) return; o = Object.assign({ col: 'tasks', createdAt: Date.now(), updatedAt: 1 }, o); DB.items.tasks[o.id] = o; DB.pending['tasks:' + o.id] = o; };
   add({ id: 'list-travel-sa-2026-12', kind: 'list', title: 'قبل السفر للسعودية', due: '2026-12-15', track: 'personal' });
   add({ id: 'task-portfolio-polish', title: 'إنهاء وصقل موقع البورتفوليو blsalim.github.io', firstStep: 'افتح الموقع على الجوال واكتب 3 ملاحظات', notes: 'الموقع للاستعراض بس، مش لجلب عملاء.', track: 'personal', listId: 'list-travel-sa-2026-12', stage: 'شغّال', diff: 2, due: '2026-12-15' });
-  saveDB(); localStorage.setItem('m.seeded.p1', '1');
+  saveDB(); LS.setItem('m.seeded.p1', '1');
 }
+ACT['week-save'] = () => saveWeek();
+ACT['copy-summary'] = () => { const txt = weekSummary().join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('انسخ ✓'), () => toast('ما زبط النسخ')); };
 function boot() {
   loadDB(); applyTheme(); seedIdeas(); seedPersonal();
+  if (PREVIEW) { document.body.classList.add('is-preview'); document.body.insertAdjacentHTML('afterbegin', '<div class="preview-bar" role="status">معاينة للقراءة فقط: بيانات تجريبية، وما في شي بينحفظ ولا بيتزامن</div>'); }
   document.body.insertAdjacentHTML('beforeend', '<div id="sheet-bg"></div><div id="sheet" role="dialog"></div><div id="toast" aria-live="polite"></div>');
   $('#sheet-bg').onclick = closeSheet; $('#fab').onclick = fabSheet;
   window.addEventListener('hashchange', () => { closeSheet(); render(); if (route().name === 'settings') loadPairs(); fastPoll(); });
   render(); if (route().name === 'settings') loadPairs();
-  if (localStorage.getItem('m.timer')) showFocus();
+  if (LS.getItem('m.timer')) showFocus();
   if (TOKEN) { doSync(); pollAgents(); }
   setInterval(() => { if (!document.hidden) doSync(); }, 25000);
   fastPoll();
