@@ -248,8 +248,8 @@ async function saveIdeas(run, text) {
   const m = text.match(/```json\s*([\s\S]*?)```/); if (!m) return;
   let arr; try { arr = JSON.parse(m[1]); } catch (e) { return; }
   if (!Array.isArray(arr)) return;
-  const track = (run.meta && run.meta.track) || 'ideas', now = Date.now();
-  await pushItems(arr.slice(0, 12).map((x, i) => ({ col: 'ideas', id: run.id + '-' + i, hook: String(x.hook || x.title || '').slice(0, 300), format: x.format || '', why: x.why || '', firstStep: x.firstStep || '', track, status: 'new', source: 'ai', runId: run.id, createdAt: now, updatedAt: now })));
+  const track = (run.meta && run.meta.track) || 'ideas', season = (run.meta && run.meta.season) || '', now = Date.now();
+  await pushItems(arr.slice(0, 12).map((x, i) => ({ col: 'ideas', id: run.id + '-' + i, hook: String(x.hook || x.title || '').slice(0, 300), format: x.format || '', why: x.why || '', firstStep: x.firstStep || '', track, season, status: 'new', source: 'ai', runId: run.id, createdAt: now, updatedAt: now })));
   run.result = (run.result ? run.result + '\n\n' : '') + `✨ ${arr.length} أفكار جديدة وصلت لصندوق الأفكار.`;
 }
 function killTree(pid) { try { spawn('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }); } catch (e) {} }
