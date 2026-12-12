@@ -136,8 +136,10 @@ async function sendCmd(kind, agent, text, extra) {
 }
 
 // ───────── الألعاب الذكية ─────────
-function isDig(t) { return !t.doneAt && !t.deleted && (ageDays(t.createdAt) >= 21 || (t.postponed || 0) >= 3); }
-function digMult(t) { const a = ageDays(t.createdAt); return a >= 180 ? 3 : a >= 90 ? 2 : a >= 30 ? 1.5 : (t.postponed || 0) >= 3 ? 1.5 : 1; }
+// المهمة المخططة لقدّام ما بتصير «حفرية» إلا بعد ما يفوت موعدها بـ 21 يوم
+const digAge = t => t.due ? Math.max(0, Math.min(ageDays(t.createdAt), diffDays(t.due, today()))) : ageDays(t.createdAt);
+function isDig(t) { return !t.doneAt && !t.deleted && (digAge(t) >= 21 || (t.postponed || 0) >= 3); }
+function digMult(t) { const a = digAge(t); return a >= 180 ? 3 : a >= 90 ? 2 : a >= 30 ? 1.5 : (t.postponed || 0) >= 3 ? 1.5 : 1; }
 function baseXP(t) { return (DIFF.find(d => d.v === (t.diff || 1)) || DIFF[0]).xp; }
 function taskXP(t) {
   if (t.doneAt) return Math.round(baseXP(t) * (t.mult || 1));
@@ -641,7 +643,7 @@ VIEWS.digs = function () {
   return `<div class="topbar"><div class="title grow">⛏ ${W('digs')}</div><button class="btn sm" data-act="bury">+ ادفن قديمة</button></div>
   <p class="muted small">الشغلات المأجّلة من زمان. كل ما كانت أقدم، بتنطلع بنقاط أكثر. امسح الغبار بإصبعك لتنكشف أول خطوة.</p>
   ${week ? `<div class="banner info">🏺 حفرية الأسبوع: <b>${esc(week.title)}</b></div>` : ''}
-  ${digs.length ? `<div class="digsite">${L.map(([a, b, n, m]) => { const g = digs.filter(t => { const x = ageDays(t.createdAt); return x >= a && x < b; }); if (!g.length) return ''; return `<div class="stratum"><h3><span>${n}</span><span>${m}</span></h3>${g.map((t, i) => relic(t, a >= 180 ? 3 : a >= 90 ? 2 : 1)).join('')}</div>`; }).join('')}</div>`
+  ${digs.length ? `<div class="digsite">${L.map(([a, b, n, m]) => { const g = digs.filter(t => { const x = digAge(t); return x >= a && x < b; }); if (!g.length) return ''; return `<div class="stratum"><h3><span>${n}</span><span>${m}</span></h3>${g.map((t, i) => relic(t, a >= 180 ? 3 : a >= 90 ? 2 : 1)).join('')}</div>`; }).join('')}</div>`
     : `<div class="empty">الموقع نظيف. شو أقدم 3 شغلات مأجّلة عندك؟ اضغط «ادفن قديمة» وزيدها بعمرها الحقيقي، وأول ما تطلّعها بتحس بالفرق.<div style="margin-top:14px"><button class="btn primary" data-act="bury">+ ادفن أول وحدة</button></div></div>`}
   ${museum.length ? `<div class="section-h"><h2>🏛 المتحف</h2></div><div class="museum">${museum.map(t => `<div class="relic"><span class="stamp">مستخرَجة</span><b>${esc(t.title)}</b><div class="age">دُفنت ${ageDays(t.createdAt) - ageDays(t.doneAt)} يوم · استُخرجت ${esc(fmtDate(ymd(new Date(t.doneAt))))} · +${taskXP(t)}</div></div>`).join('')}</div>` : ''}`;
 };
